@@ -66,6 +66,7 @@ table.schedule thead th.past{background:#f2f5f9;opacity:.84}
 .slot-cell.selected{background:var(--slot-sel);outline:2px solid var(--accent-dark);outline-offset:-2px}
 .slot-inner{display:flex;flex-direction:column;gap:3px;height:100%}
 .entry{background:linear-gradient(180deg,#eef5fd 0%,#dce9f9 100%);border:1px solid #a8c4e5;border-radius:7px;padding:2px 5px 2px 7px;min-height:28px;font-size:clamp(11px,1.2vw,13px);font-weight:600;color:var(--text);display:flex;align-items:center;justify-content:space-between;gap:4px}
+.entry.pending{border-style:dashed;opacity:.88}
 .slot-cell.past .entry,.hour-row.past .entry{opacity:.78}
 .entry span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .entry .del-x{background:var(--danger);color:#fff;border:none;border-radius:6px;font-size:18px;line-height:1;font-weight:700;min-width:34px;height:26px;cursor:pointer;flex-shrink:0;touch-action:manipulation}
@@ -480,7 +481,8 @@ table.schedule thead th.past{background:#f2f5f9;opacity:.84}
       hour: hour,
       location: String(b.location || '').trim(),
       name: name,
-      createdAt: createdAt
+      createdAt: createdAt,
+      pending: !!b.pending
     };
   }
 
@@ -520,7 +522,11 @@ table.schedule thead th.past{background:#f2f5f9;opacity:.84}
   function saveLocalBookings() { safeSet(STORAGE_KEY, JSON.stringify(bookings)); }
   function setBookings(list) {
     if (!Array.isArray(list)) return;
-    bookings = list.map(normalizeBookingItem).filter(Boolean);
+    var serverItems = list.map(normalizeBookingItem).filter(Boolean);
+    var localPending = bookings.filter(function (b) {
+      return b.pending && !serverItems.some(function (s) { return s.id === b.id; });
+    });
+    bookings = serverItems.concat(localPending);
     saveLocalBookings();
   }
 
@@ -580,12 +586,20 @@ table.schedule thead th.past{background:#f2f5f9;opacity:.84}
     try { return JSON.parse(txt); } catch (e) { return { ok: false, error: 'niepoprawna odpowiedź serwera' }; }
   }
 
+  function fetchWithTimeout(url, opts, ms) {
+    var controller = typeof AbortController !== 'undefined' ? new AbortController() : null;
+    var timer = controller ? setTimeout(function () { controller.abort(); }, ms || 12000) : null;
+    var merged = Object.assign({}, opts || {});
+    if (controller) merged.signal = controller.signal;
+    return fetch(url, merged).finally(function () { if (timer) clearTimeout(timer); });
+  }
+
   async function api(payload) {
-    var res = await fetch(sheetsUrl, {
+    var res = await fetchWithTimeout(sheetsUrl, {
       method: 'POST',
       headers: { 'Content-Type': 'text/plain;charset=utf-8' },
       body: JSON.stringify(payload)
-    });
+    }, 15000);
     return await parseJsonResponse(res);
   }
 
@@ -595,7 +609,7 @@ table.schedule thead th.past{background:#f2f5f9;opacity:.84}
     syncing = true;
     try {
       if (!silent) setSync('Ładowanie...', 'err');
-      var res = await fetch(sheetsUrl, { method: 'GET', cache: 'no-store' });
+      var res = await fetchWithTimeout(sheetsUrl, { method: 'GET', cache: 'no-store' }, 12000);
       var data = await parseJsonResponse(res);
       if (data && data.ok && Array.isArray(data.bookings)) {
         setBookings(data.bookings);
@@ -618,7 +632,7 @@ table.schedule thead th.past{background:#f2f5f9;opacity:.84}
     render();
     if (!sheetsUrl) return;
     try {
-      setSync('Usuwanie...', 'err');
+      setSync('Synchronizacja...', 'err');
       var data = await api({ action: 'delete', id: id, pin: adminPin });
       if (data && data.ok) {
         if (Array.isArray(data.bookings)) setBookings(data.bookings);
@@ -730,7 +744,7 @@ table.schedule thead th.past{background:#f2f5f9;opacity:.84}
 
   function buildEntry(item) {
     var entry = document.createElement('div');
-    entry.className = 'entry';
+    entry.className = 'entry' + (item.pending ? ' pending' : '');
     var span = document.createElement('span');
     span.textContent = item.name;
     entry.appendChild(span);
@@ -917,7 +931,6 @@ table.schedule thead th.past{background:#f2f5f9;opacity:.84}
       if (viewMode === 'overview') renderOverview(days);
       else if (isMobile()) renderMobile(days);
       else renderGrid(days);
-      buildPrintSheet();
       mainEl.scrollTop = st;
       mainEl.scrollLeft = sl;
     } catch (err) {
@@ -971,62 +984,64 @@ table.schedule thead th.past{background:#f2f5f9;opacity:.84}
       location: selectedSlot.location
     };
 
+    var existing = getSlotBookings(bookedSlot.date, bookedSlot.hour);
+    if (existing.some(function (b) { return nameKey(b.name) === nameKey(name); })) {
+      alert('Ta osoba jest już zapisana na ten termin.');
+      return;
+    }
+    if (existing.length >= MAX_PER_SLOT) {
+      alert('Ten termin jest już pełny (max ' + MAX_PER_SLOT + ' osoby).');
+      return;
+    }
+
+    var item = {
+      id: makeId(bookedSlot.date, bookedSlot.hour),
+      date: bookedSlot.date,
+      hour: bookedSlot.hour,
+      location: bookedSlot.location,
+      name: name,
+      createdAt: new Date().toISOString(),
+      pending: !!sheetsUrl
+    };
+
+    bookings.push(item);
+    saveLocalBookings();
+    render();
+    bookingSaved(bookedSlot, name);
+
+    if (!sheetsUrl) return;
+
     busy = true;
     bookBtnEl.disabled = true;
-    bookBtnEl.textContent = 'Zapisuję...';
+    setSync('Synchronizacja...', 'err');
+
     try {
-      if (sheetsUrl) {
-        try {
-          var res = await fetch(sheetsUrl, { method: 'GET', cache: 'no-store' });
-          var fresh = await parseJsonResponse(res);
-          if (fresh && fresh.ok && Array.isArray(fresh.bookings)) { setBookings(fresh.bookings); render(); }
-        } catch (e) {}
-      }
-
-      var existing = getSlotBookings(bookedSlot.date, bookedSlot.hour);
-      if (existing.some(function (b) { return nameKey(b.name) === nameKey(name); })) {
-        alert('Ta osoba jest już zapisana na ten termin.');
-        return;
-      }
-      if (existing.length >= MAX_PER_SLOT) {
-        alert('Ten termin jest już pełny (max ' + MAX_PER_SLOT + ' osoby).');
-        return;
-      }
-
-      var item = {
-        id: makeId(bookedSlot.date, bookedSlot.hour),
-        date: bookedSlot.date,
-        hour: bookedSlot.hour,
-        location: bookedSlot.location,
-        name: name,
-        createdAt: new Date().toISOString()
-      };
-
-      if (!sheetsUrl) {
-        bookings.push(item);
-        saveLocalBookings();
-        render();
-        bookingSaved(bookedSlot, name);
-        return;
-      }
-
-      setSync('Zapisywanie...', 'err');
       var data = await api({ action: 'add', booking: item });
-      if (data && Array.isArray(data.bookings)) { setBookings(data.bookings); render(); }
       if (data && data.ok) {
+        bookings = bookings.map(function (b) {
+          return b.id === item.id ? Object.assign({}, b, { pending: false }) : b;
+        });
+        if (Array.isArray(data.bookings)) setBookings(data.bookings);
+        else saveLocalBookings();
+        render();
         setSync('Połączono', 'ok');
-        bookingSaved(bookedSlot, name);
       } else {
-        alert('Rezerwacja NIE została zapisana: ' + ((data && data.error) || 'błąd serwera'));
+        bookings = bookings.filter(function (b) { return b.id !== item.id; });
+        if (data && Array.isArray(data.bookings)) setBookings(data.bookings);
+        else saveLocalBookings();
+        render();
         setSync('Błąd zapisu', 'err');
+        alert('Rezerwacja NIE została zapisana: ' + ((data && data.error) || 'błąd serwera'));
       }
     } catch (e) {
-      alert('Brak połączenia – rezerwacja NIE została zapisana. Spróbuj ponownie.');
+      bookings = bookings.filter(function (b) { return b.id !== item.id; });
+      saveLocalBookings();
+      render();
       setSync('Brak połączenia', 'off');
+      alert('Brak połączenia – rezerwacja NIE została zapisana. Spróbuj ponownie.');
     } finally {
       busy = false;
       renderSelectedInfo();
-      if (!bookBtnEl.classList.contains('saved')) bookBtnEl.textContent = 'Rezerwuję';
     }
   }
 
@@ -1058,6 +1073,10 @@ table.schedule thead th.past{background:#f2f5f9;opacity:.84}
   document.addEventListener('visibilitychange', function () {
     if (document.visibilityState === 'visible') syncFromSheets(true);
   });
+
+  setInterval(function () {
+    if (document.visibilityState === 'visible' && sheetsUrl && !busy) syncFromSheets(true);
+  }, 240000);
 
   var adminModal = $('adminModal'), pinStep = $('pinStep'), adminPanel = $('adminPanel');
   var pinInput = $('pinInput'), pinError = $('pinError'), sheetsUrlInput = $('sheetsUrlInput'), adminStatus = $('adminStatus');
