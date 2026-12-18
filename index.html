@@ -579,3 +579,449 @@ table.schedule thead th.past{background:#f2f5f9;opacity:.84}
     var range = days[0].short + ' – ' + days[5].short + '.' + days[5].dateObj.getFullYear();
     var now = new Date();
     var stamp = pad(now.getDate()) + '.' + pad(now.getMonth() + 1) + '.' + now.getFullYear() + ', ' + pad(now.getHours()) + ':' + pad(now.getMinutes());
+
+    var html = '<div class="print-head">' +
+      '<h1 class="print-title">Grafik rezerwacji terminów</h1>' +
+      '<div class="print-range">Tydzień: ' + escHtml(range) + '</div>' +
+      '</div>' +
+      '<table class="print-table"><thead><tr><th class="p-corner">Godz.</th>';
+
+    days.forEach(function (d) {
+      var cls = d.location === 'Cmentarz' ? 'p-loc-cmentarz' : 'p-loc-netto';
+      html += '<th>' +
+        '<div class="p-day-name">' + escHtml(d.name) + '</div>' +
+        '<div class="p-day-date">' + escHtml(d.short) + '</div>' +
+        '<span class="p-loc ' + cls + '">' + escHtml(d.location) + '</span>' +
+        '</th>';
+    });
+    html += '</tr></thead><tbody>';
+
+    HOURS.forEach(function (hour) {
+      html += '<tr><td class="p-time">' + escHtml(hour) + '</td>';
+      days.forEach(function (d) {
+        var list = getSlotBookings(d.iso, hour);
+        html += '<td class="p-cell">';
+        list.forEach(function (item) {
+          html += '<div class="p-entry">' + escHtml(item.name) + '</div>';
+        });
+        html += '</td>';
+      });
+      html += '</tr>';
+    });
+
+    html += '</tbody></table>' +
+      '<div class="print-foot">' +
+      '<span>Maks. ' + MAX_PER_SLOT + ' osoby na godzinę</span>' +
+      '<span>Wydrukowano: ' + escHtml(stamp) + '</span>' +
+      '</div>';
+
+    printSheetEl.innerHTML = html;
+  }
+
+  function printWeek() {
+    buildPrintSheet();
+    window.print();
+  }
+
+  function renderSelectedInfo() {
+    selectedInfoEl.innerHTML = '';
+    var left = document.createElement('span');
+    if (!selectedSlot) {
+      left.className = 'muted';
+      left.textContent = 'Dotknij wolną godzinę i wpisz swoje Imię i Nazwisko';
+    } else if (isPastSlot(selectedSlot.date, selectedSlot.hour) && !isAdmin) {
+      left.className = 'warn';
+      left.textContent = 'Ten termin już minął — nie można się zapisać';
+    } else {
+      var day = getWeekDays().find(function (d) { return d.iso === selectedSlot.date; });
+      left.textContent = 'Wybrano: ' + (day ? day.name + ' ' + day.short : selectedSlot.date) + ' • ' + selectedSlot.hour + ' (' + selectedSlot.location + ')';
+    }
+    var right = document.createElement('span');
+    right.id = 'syncBadge';
+    applySyncBadge(right, syncState, syncLed);
+    selectedInfoEl.appendChild(left);
+    selectedInfoEl.appendChild(right);
+
+    var canBook = !!(selectedSlot && (!isPastSlot(selectedSlot.date, selectedSlot.hour) || isAdmin));
+    bookBtnEl.disabled = busy || !canBook;
+  }
+
+  function selectSlot(date, hour, location) {
+    if (isPastSlot(date, hour) && !isAdmin) {
+      selectedSlot = null;
+      render();
+      return;
+    }
+    selectedSlot = { date: date, hour: hour, location: location };
+    render();
+    if (!isMobile()) nameInputEl.focus();
+  }
+
+  function buildEntry(item) {
+    var entry = document.createElement('div');
+    entry.className = 'entry';
+    var span = document.createElement('span');
+    span.textContent = item.name;
+    entry.appendChild(span);
+    if (isAdmin) {
+      var del = document.createElement('button');
+      del.type = 'button';
+      del.className = 'del-x';
+      del.textContent = '×';
+      del.setAttribute('aria-label', 'Usuń wpis: ' + item.name);
+      del.addEventListener('click', function (ev) { ev.stopPropagation(); ev.preventDefault(); deleteBooking(item.id); });
+      entry.appendChild(del);
+    }
+    return entry;
+  }
+
+  function locBadge(loc) {
+    return '<span class="loc-badge ' + (loc === 'Cmentarz' ? 'loc-cmentarz' : 'loc-netto') + '">' + loc + '</span>';
+  }
+
+  function renderGrid(days) {
+    var table = document.createElement('table');
+    table.className = 'schedule';
+    var thead = document.createElement('thead');
+    var trHead = document.createElement('tr');
+    var thCorner = document.createElement('th');
+    thCorner.className = 'corner';
+    thCorner.textContent = 'Godz.';
+    trHead.appendChild(thCorner);
+    days.forEach(function (d) {
+      var th = document.createElement('th');
+      var isToday = d.iso === todayIso();
+      var isPastDay = d.iso < todayIso();
+      if (isToday) th.className = 'today';
+      else if (isPastDay) th.className = 'past';
+      th.innerHTML = '<div class="day-name">' + d.name + '</div><div class="day-date">' + d.short + (isToday ? '<span class="today-tag">DZIŚ</span>' : '') + '</div>' + locBadge(d.location);
+      trHead.appendChild(th);
+    });
+    thead.appendChild(trHead);
+    table.appendChild(thead);
+
+    var tbody = document.createElement('tbody');
+    HOURS.forEach(function (hour) {
+      var tr = document.createElement('tr');
+      var tdTime = document.createElement('td');
+      tdTime.className = 'time-col';
+      tdTime.textContent = hour;
+      tr.appendChild(tdTime);
+      days.forEach(function (d) {
+        var list = getSlotBookings(d.iso, hour);
+        var isFull = list.length >= MAX_PER_SLOT;
+        var isPast = isPastSlot(d.iso, hour);
+        var isSel = selectedSlot && selectedSlot.date === d.iso && selectedSlot.hour === hour && (!isPast || isAdmin);
+        var blocked = (isFull || isPast) && !isAdmin;
+        var td = document.createElement('td');
+        td.className = 'slot-cell' + (isPast ? ' past' : '') + (isFull ? ' full' : '') + (isSel ? ' selected' : '') + (d.iso === todayIso() ? ' today' : '') + (isAdmin ? ' admin-view' : '');
+        td.setAttribute('role', 'button');
+        td.setAttribute('aria-label', d.name + ' ' + d.short + ' ' + hour + (isPast ? ', minione' : isFull ? ', pełne' : ', wolne miejsca: ' + (MAX_PER_SLOT - list.length)));
+        if (!blocked) td.tabIndex = 0;
+        var inner = document.createElement('div');
+        inner.className = 'slot-inner';
+        list.forEach(function (item) { inner.appendChild(buildEntry(item)); });
+        if (isPast && !list.length) {
+          var pastLbl = document.createElement('div');
+          pastLbl.className = 'slot-past-label';
+          pastLbl.textContent = 'Minione';
+          inner.appendChild(pastLbl);
+        } else if (!isFull && !isPast) {
+          var free = document.createElement('div');
+          free.className = 'slot-free';
+          free.textContent = 'Wolne: ' + (MAX_PER_SLOT - list.length);
+          inner.appendChild(free);
+        }
+        td.appendChild(inner);
+        var act = function () { if (!blocked) selectSlot(d.iso, hour, d.location); };
+        td.addEventListener('click', act);
+        td.addEventListener('keydown', function (e) {
+          if (e.target === td && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); act(); }
+        });
+        tr.appendChild(td);
+      });
+      tbody.appendChild(tr);
+    });
+    table.appendChild(tbody);
+    mainEl.innerHTML = '';
+    mainEl.appendChild(table);
+  }
+
+  function renderMobile(days) {
+    var wrap = document.createElement('div');
+    var chips = document.createElement('div');
+    chips.className = 'mobile-days';
+    days.forEach(function (d, i) {
+      var b = document.createElement('button');
+      b.type = 'button';
+      b.className = 'chip' + (i === dayIdx ? ' sel' : '') + (d.iso === todayIso() ? ' today' : '');
+      b.innerHTML = d.sh + '<small>' + d.short + '</small>';
+      b.addEventListener('click', function () { dayIdx = i; selectedSlot = null; render(); mainEl.scrollTop = 0; });
+      chips.appendChild(b);
+    });
+    wrap.appendChild(chips);
+
+    var d = days[dayIdx] || days[0];
+    var title = document.createElement('div');
+    title.className = 'day-title';
+    title.innerHTML = '<strong>' + d.name + ' ' + d.short + '</strong>' + locBadge(d.location) + (d.iso === todayIso() ? '<span class="today-tag">DZIŚ</span>' : '');
+    wrap.appendChild(title);
+
+    HOURS.forEach(function (hour) {
+      var list = getSlotBookings(d.iso, hour);
+      var isFull = list.length >= MAX_PER_SLOT;
+      var isPast = isPastSlot(d.iso, hour);
+      var isSel = selectedSlot && selectedSlot.date === d.iso && selectedSlot.hour === hour && (!isPast || isAdmin);
+      var blocked = (isFull || isPast) && !isAdmin;
+      var row = document.createElement('div');
+      row.className = 'hour-row' + (isPast ? ' past' : '') + (isFull ? ' full' : '') + (isSel ? ' selected' : '') + (isAdmin ? ' admin-view' : '');
+      var t = document.createElement('div');
+      t.className = 'hr-time';
+      t.textContent = hour;
+      var body = document.createElement('div');
+      body.className = 'hr-body';
+      list.forEach(function (item) { body.appendChild(buildEntry(item)); });
+      var free = document.createElement('div');
+      free.className = 'hr-free';
+      free.textContent = isPast ? 'Minione' : (isFull ? 'Pełne' : 'Wolne: ' + (MAX_PER_SLOT - list.length));
+      body.appendChild(free);
+      row.appendChild(t);
+      row.appendChild(body);
+      row.addEventListener('click', function () { if (!blocked) selectSlot(d.iso, hour, d.location); });
+      wrap.appendChild(row);
+    });
+    mainEl.innerHTML = '';
+    mainEl.appendChild(wrap);
+  }
+
+  function renderOverview(days) {
+    var wrap = document.createElement('div');
+    wrap.className = 'overview';
+    days.forEach(function (d) {
+      var card = document.createElement('div');
+      var isToday = d.iso === todayIso();
+      var isPastDay = d.iso < todayIso();
+      card.className = 'ov-card' + (isToday ? ' today' : '') + (isPastDay ? ' past' : '');
+      var head = document.createElement('div');
+      head.className = 'ov-head';
+      head.innerHTML = '<strong>' + d.name + ' (' + d.short + ')' + (isToday ? '<span class="today-tag">DZIŚ</span>' : '') + '</strong>' + locBadge(d.location);
+      card.appendChild(head);
+      var items = bookings.filter(function (b) { return b.date === d.iso; })
+        .sort(function (a, b) { return a.hour.localeCompare(b.hour); });
+      var list = document.createElement('div');
+      list.className = 'ov-list';
+      if (!items.length) {
+        var empty = document.createElement('div');
+        empty.className = 'ov-empty';
+        empty.textContent = 'Brak zapisów';
+        list.appendChild(empty);
+      } else {
+        items.forEach(function (item) {
+          var row = document.createElement('div');
+          row.className = 'ov-row';
+          var h = document.createElement('span');
+          h.className = 'ov-hour';
+          h.textContent = item.hour;
+          var n = document.createElement('span');
+          n.textContent = item.name;
+          row.appendChild(h);
+          row.appendChild(n);
+          list.appendChild(row);
+        });
+      }
+      card.appendChild(list);
+      wrap.appendChild(card);
+    });
+    mainEl.innerHTML = '';
+    mainEl.appendChild(wrap);
+  }
+
+  function render() {
+    try {
+      var st = mainEl.scrollTop, sl = mainEl.scrollLeft;
+      var days = getWeekDays();
+      if (dayIdx < 0 || dayIdx >= days.length) dayIdx = 0;
+      weekLabelEl.textContent = days[0].short + ' – ' + days[5].short + '.' + days[5].dateObj.getFullYear();
+      renderSelectedInfo();
+      if (viewMode === 'overview') renderOverview(days);
+      else if (isMobile()) renderMobile(days);
+      else renderGrid(days);
+      buildPrintSheet();
+      mainEl.scrollTop = st;
+      mainEl.scrollLeft = sl;
+    } catch (err) {
+      mainEl.textContent = 'Błąd wyświetlania: ' + String(err);
+    }
+  }
+
+  function bookingSaved() {
+    nameInputEl.value = '';
+    bookBtnEl.classList.add('saved');
+    bookBtnEl.textContent = 'Zapisano!';
+    clearTimeout(saveTimer);
+    saveTimer = setTimeout(function () {
+      bookBtnEl.classList.remove('saved');
+      bookBtnEl.textContent = 'Rezerwuję';
+    }, 1500);
+  }
+
+  async function handleBook() {
+    if (busy) return;
+    if (!selectedSlot) { alert('Najpierw dotknij wolną godzinę w grafiku.'); return; }
+    if (isPastSlot(selectedSlot.date, selectedSlot.hour) && !isAdmin) {
+      alert('Ten termin już minął — nie można się zapisać.');
+      return;
+    }
+    var name = normalizeName(nameInputEl.value);
+    if (!name) { nameInputEl.focus(); return; }
+
+    var bookedSlot = {
+      date: selectedSlot.date,
+      hour: selectedSlot.hour,
+      location: selectedSlot.location
+    };
+
+    busy = true;
+    bookBtnEl.disabled = true;
+    bookBtnEl.textContent = 'Zapisuję...';
+    try {
+      if (sheetsUrl) {
+        try {
+          var res = await fetch(sheetsUrl, { method: 'GET', cache: 'no-store' });
+          var fresh = await parseJsonResponse(res);
+          if (fresh && fresh.ok && Array.isArray(fresh.bookings)) { setBookings(fresh.bookings); render(); }
+        } catch (e) {}
+      }
+
+      var existing = getSlotBookings(bookedSlot.date, bookedSlot.hour);
+      if (existing.some(function (b) { return nameKey(b.name) === nameKey(name); })) {
+        alert('Ta osoba jest już zapisana na ten termin.');
+        return;
+      }
+      if (existing.length >= MAX_PER_SLOT) {
+        alert('Ten termin jest już pełny (max ' + MAX_PER_SLOT + ' osoby).');
+        return;
+      }
+
+      var item = {
+        id: makeId(bookedSlot.date, bookedSlot.hour),
+        date: bookedSlot.date,
+        hour: bookedSlot.hour,
+        location: bookedSlot.location,
+        name: name,
+        createdAt: new Date().toISOString()
+      };
+
+      if (!sheetsUrl) {
+        bookings.push(item);
+        saveLocalBookings();
+        render();
+        bookingSaved();
+        return;
+      }
+
+      setSync('Zapisywanie...', 'err');
+      var data = await api({ action: 'add', booking: item });
+      if (data && Array.isArray(data.bookings)) { setBookings(data.bookings); render(); }
+      if (data && data.ok) {
+        setSync('Połączono', 'ok');
+        bookingSaved();
+      } else {
+        alert('Rezerwacja NIE została zapisana: ' + ((data && data.error) || 'błąd serwera'));
+        setSync('Błąd zapisu', 'err');
+      }
+    } catch (e) {
+      alert('Brak połączenia – rezerwacja NIE została zapisana. Spróbuj ponownie.');
+      setSync('Brak połączenia', 'off');
+    } finally {
+      busy = false;
+      renderSelectedInfo();
+      if (!bookBtnEl.classList.contains('saved')) bookBtnEl.textContent = 'Rezerwuję';
+    }
+  }
+
+  $('prevWeek').addEventListener('click', function () { currentMonday.setDate(currentMonday.getDate() - 7); selectedSlot = null; render(); });
+  $('nextWeek').addEventListener('click', function () { currentMonday.setDate(currentMonday.getDate() + 7); selectedSlot = null; render(); });
+  $('viewGridBtn').addEventListener('click', function (e) { viewMode = 'grid'; e.target.classList.add('active'); $('viewOverviewBtn').classList.remove('active'); render(); });
+  $('viewOverviewBtn').addEventListener('click', function (e) { viewMode = 'overview'; e.target.classList.add('active'); $('viewGridBtn').classList.remove('active'); render(); });
+  $('todayBtn').addEventListener('click', function () {
+    currentMonday = getMonday(new Date());
+    selectedSlot = null;
+    dayIdx = defaultDayIdx();
+    mainEl.scrollTop = 0;
+    render();
+    var t = mainEl.querySelector('th.today');
+    if (t && t.scrollIntoView) t.scrollIntoView({ inline: 'center', block: 'nearest' });
+    syncFromSheets(false);
+  });
+  $('printBtn').addEventListener('click', printWeek);
+  $('refreshBtn').addEventListener('click', function () { syncFromSheets(false); });
+  bookBtnEl.addEventListener('click', handleBook);
+  nameInputEl.addEventListener('keydown', function (e) { if (e.key === 'Enter') handleBook(); });
+
+  window.addEventListener('beforeprint', buildPrintSheet);
+  window.addEventListener('resize', function () {
+    var m = isMobile();
+    if (m !== lastMobile) { lastMobile = m; render(); }
+  });
+
+  document.addEventListener('visibilitychange', function () {
+    if (document.visibilityState === 'visible') syncFromSheets(true);
+  });
+
+  var adminModal = $('adminModal'), pinStep = $('pinStep'), adminPanel = $('adminPanel');
+  var pinInput = $('pinInput'), pinError = $('pinError'), sheetsUrlInput = $('sheetsUrlInput'), adminStatus = $('adminStatus');
+
+  $('adminBtn').addEventListener('click', function () {
+    pinError.textContent = '';
+    adminStatus.textContent = '';
+    sheetsUrlInput.value = sheetsUrl;
+    pinStep.style.display = isAdmin ? 'none' : 'block';
+    adminPanel.style.display = isAdmin ? 'flex' : 'none';
+    pinInput.value = '';
+    adminModal.classList.add('open');
+    if (!isAdmin) pinInput.focus();
+  });
+  function closeModal() { adminModal.classList.remove('open'); }
+  $('closeAdminBtn1').addEventListener('click', closeModal);
+  $('closeAdminBtn2').addEventListener('click', closeModal);
+  pinInput.addEventListener('keydown', function (e) { if (e.key === 'Enter') $('unlockAdminBtn').click(); });
+
+  $('unlockAdminBtn').addEventListener('click', async function () {
+    var pin = pinInput.value.trim();
+    if (!pin && sheetsUrl) { pinError.textContent = 'Podaj PIN.'; return; }
+    if (!sheetsUrl) {
+      isAdmin = true;
+      pinStep.style.display = 'none';
+      adminPanel.style.display = 'flex';
+      render();
+      return;
+    }
+    pinError.textContent = 'Sprawdzanie...';
+    try {
+      var data = await api({ action: 'auth', pin: pin });
+      if (data && data.ok) {
+        isAdmin = true;
+        adminPin = pin;
+        pinError.textContent = '';
+        pinStep.style.display = 'none';
+        adminPanel.style.display = 'flex';
+        render();
+      } else pinError.textContent = 'Nieprawidłowy PIN.';
+    } catch (e) { pinError.textContent = 'Brak połączenia z serwerem.'; }
+  });
+
+  $('logoutAdminBtn').addEventListener('click', function () { isAdmin = false; adminPin = ''; closeModal(); render(); });
+  $('saveSheetsBtn').addEventListener('click', function () {
+    sheetsUrl = sheetsUrlInput.value.trim();
+    safeSet(SHEETS_KEY, sheetsUrl);
+    adminStatus.textContent = sheetsUrl ? 'Zapisano link arkusza.' : 'Wyczyszczono link (tryb lokalny).';
+    syncFromSheets(false);
+  });
+
+  render();
+  syncFromSheets(false);
+})();
+</script>
+</body>
+</html>
