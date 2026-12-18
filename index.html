@@ -1,3334 +1,909 @@
 <!DOCTYPE html>
 <html lang="pl">
 <head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=5.0">
-    <title>Grafik rezerwacji</title>
-    <style>
-        /* Reset i zmienne motywu ciemnego o wysokim kontraście */
-        :root {
-            --bg-main: #0b1016;
-            --bg-surface: #131c26;
-            --bg-surface-2: #182028;
-            --bg-header: #101720;
-            --bg-input: #262d37;
-            --bg-input-hover: #2e3744;
-            --border-subtle: #263241;
-            --border-strong: #3b4b5e;
-            --text-primary: #f8fafc;
-            --text-secondary: #cbd5e1;
-            --text-muted: #94a3b8;
-            --accent-blue: #2563eb;
-            --accent-blue-hover: #3b82f6;
-            --accent-green: #10b981;
-            --accent-amber: #f59e0b;
-            --accent-rose: #f43f5e;
-        }
-
-        *, *::before, *::after {
-            box-sizing: border-box;
-        }
-
-        html, body {
-            margin: 0;
-            padding: 0;
-            min-height: 100%;
-            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
-            background-color: var(--bg-main);
-            color: var(--text-primary);
-            font-size: 14px;
-            line-height: 1.4;
-            -webkit-tap-highlight-color: transparent;
-            overflow-x: hidden;
-        }
-
-        .hidden {
-            display: none !important;
-        }
-
-        /* Układ główny */
-        .app-shell {
-            min-height: 100vh;
-            min-height: 100dvh;
-            display: flex;
-            flex-direction: column;
-        }
-
-        .container-max {
-            width: 100%;
-            max-width: 1280px;
-            margin-left: auto;
-            margin-right: auto;
-        }
-
-        /* Baner aktywnego administratora */
-        .admin-banner {
-            background-color: rgba(245, 158, 11, 0.14);
-            border-bottom: 1px solid rgba(245, 158, 11, 0.35);
-            color: #fde68a;
-        }
-
-        .admin-banner-inner {
-            padding: 6px 12px;
-            display: flex;
-            flex-wrap: wrap;
-            align-items: center;
-            justify-content: space-between;
-            gap: 8px;
-            font-size: 12px;
-        }
-
-        .admin-banner-title {
-            display: inline-flex;
-            align-items: center;
-            gap: 6px;
-            font-weight: 700;
-        }
-
-        .admin-banner-actions {
-            display: flex;
-            align-items: center;
-            gap: 6px;
-        }
-
-        /* Nagłówek aplikacji */
-        .top-header {
-            padding: 10px 12px 6px;
-        }
-
-        @media (min-width: 640px) {
-            .top-header {
-                padding: 12px 20px 8px;
-            }
-        }
-
-        .header-top-row {
-            display: flex;
-            align-items: flex-start;
-            justify-content: space-between;
-            gap: 10px;
-        }
-
-        .header-title-group {
-            min-width: 0;
-            flex: 1;
-        }
-
-        .header-badges-line {
-            display: flex;
-            flex-wrap: wrap;
-            align-items: center;
-            gap: 6px;
-        }
-
-        .main-title {
-            margin: 0;
-            font-size: 18px;
-            font-weight: 800;
-            color: #ffffff;
-            letter-spacing: -0.015em;
-        }
-
-        @media (min-width: 640px) {
-            .main-title {
-                font-size: 22px;
-            }
-        }
-
-        .badge {
-            display: inline-flex;
-            align-items: center;
-            gap: 5px;
-            font-size: 11px;
-            font-weight: 600;
-            padding: 2px 8px;
-            border-radius: 999px;
-            border: 1px solid var(--border-strong);
-            background-color: #1c2633;
-            color: var(--text-secondary);
-            white-space: nowrap;
-        }
-
-        .badge-dot {
-            width: 7px;
-            height: 7px;
-            border-radius: 999px;
-            background-color: #60a5fa;
-        }
-
-        .badge-online {
-            background-color: rgba(16, 185, 129, 0.14);
-            border-color: rgba(16, 185, 129, 0.4);
-            color: #6ee7b7;
-        }
-
-        .badge-online .badge-dot {
-            background-color: #34d399;
-        }
-
-        .badge-admin {
-            background-color: rgba(245, 158, 11, 0.16);
-            border-color: rgba(245, 158, 11, 0.45);
-            color: #fcd34d;
-        }
-
-        .main-subtitle {
-            margin: 4px 0 0;
-            font-size: 12px;
-            color: var(--text-secondary);
-            line-height: 1.35;
-        }
-
-        /* Przyciski */
-        .btn {
-            display: inline-flex;
-            align-items: center;
-            justify-content: center;
-            gap: 6px;
-            border: 1px solid transparent;
-            border-radius: 10px;
-            font-family: inherit;
-            font-weight: 700;
-            cursor: pointer;
-            transition: background-color 0.15s ease, transform 0.1s ease, box-shadow 0.2s ease, border-color 0.15s ease;
-            user-select: none;
-        }
-
-        .btn:active:not(:disabled) {
-            transform: scale(0.97);
-        }
-
-        .btn:disabled {
-            opacity: 0.55;
-            cursor: not-allowed;
-        }
-
-        .btn-icon {
-            width: 36px;
-            height: 36px;
-            padding: 0;
-            background-color: #1b2532;
-            border-color: var(--border-strong);
-            color: #ffffff;
-            flex-shrink: 0;
-        }
-
-        .btn-icon:hover:not(:disabled) {
-            background-color: #253345;
-            border-color: #60a5fa;
-        }
-
-        .btn-admin-trigger {
-            position: relative;
-            height: 36px;
-            padding: 0 11px;
-            background-color: #1b2532;
-            border-color: var(--border-strong);
-            color: #ffffff;
-            font-size: 12px;
-            flex-shrink: 0;
-        }
-
-        .btn-admin-trigger:hover:not(:disabled) {
-            background-color: #253345;
-        }
-
-        .btn-admin-trigger.is-admin {
-            background-color: rgba(245, 158, 11, 0.2);
-            border-color: rgba(245, 158, 11, 0.55);
-            color: #fde68a;
-        }
-
-        .unread-pill {
-            min-width: 18px;
-            height: 18px;
-            padding: 0 5px;
-            border-radius: 999px;
-            background-color: var(--accent-rose);
-            color: #ffffff;
-            font-size: 10px;
-            font-weight: 800;
-            display: inline-flex;
-            align-items: center;
-            justify-content: center;
-        }
-
-        /* Pasek nawigacji tygodnia i przełącznik widoku */
-        .toolbar-bar {
-            margin-top: 8px;
-            padding: 7px 10px;
-            border-radius: 12px;
-            background-color: var(--bg-surface);
-            border: 1px solid var(--border-subtle);
-            display: flex;
-            flex-wrap: wrap;
-            align-items: center;
-            justify-content: space-between;
-            gap: 8px;
-        }
-
-        .week-nav {
-            display: flex;
-            align-items: center;
-            gap: 6px;
-        }
-
-        .week-label-wrap {
-            display: inline-flex;
-            align-items: center;
-            gap: 6px;
-            padding: 0 4px;
-        }
-
-        .week-range-label {
-            font-size: 13px;
-            font-weight: 800;
-            color: #ffffff;
-            letter-spacing: 0.01em;
-        }
-
-        @media (min-width: 640px) {
-            .week-range-label {
-                font-size: 14px;
-            }
-        }
-
-        .btn-today {
-            height: 24px;
-            padding: 0 8px;
-            border-radius: 999px;
-            font-size: 11px;
-            background-color: rgba(59, 130, 246, 0.2);
-            border-color: rgba(96, 165, 250, 0.45);
-            color: #93c5fd;
-        }
-
-        .view-switcher {
-            display: inline-flex;
-            align-items: center;
-            gap: 4px;
-            padding: 3px;
-            border-radius: 10px;
-            background-color: var(--bg-main);
-            border: 1px solid var(--border-subtle);
-        }
-
-        .view-tab-btn {
-            height: 30px;
-            padding: 0 11px;
-            border-radius: 7px;
-            font-size: 12px;
-            font-weight: 700;
-            color: var(--text-muted);
-            background: transparent;
-            border: none;
-        }
-
-        .view-tab-btn.active {
-            background: linear-gradient(135deg, #2563eb, #4f46e5);
-            color: #ffffff;
-            box-shadow: 0 2px 8px rgba(37, 99, 235, 0.4);
-        }
-
-        /* Sekcja siatki kalendarza */
-        .grid-section {
-            flex: 1;
-            padding: 4px 8px 84px;
-        }
-
-        @media (min-width: 640px) {
-            .grid-section {
-                padding: 4px 20px 76px;
-            }
-        }
-
-        .calendar-card {
-            border-radius: 14px;
-            border: 1px solid var(--border-strong);
-            background-color: var(--bg-surface);
-            overflow: hidden;
-            box-shadow: 0 12px 28px rgba(0, 0, 0, 0.55);
-        }
-
-        .calendar-scroll {
-            width: 100%;
-            height: calc(100dvh - 235px);
-            min-height: 360px;
-            max-height: 760px;
-            overflow: auto;
-            -webkit-overflow-scrolling: touch;
-            background-color: var(--bg-surface);
-        }
-
-        @media (min-width: 640px) {
-            .calendar-scroll {
-                height: calc(100dvh - 215px);
-            }
-        }
-
-        .schedule-table {
-            width: 100%;
-            min-width: 760px;
-            border-collapse: separate;
-            border-spacing: 0;
-            table-layout: fixed;
-        }
-
-        .schedule-table thead th {
-            position: sticky;
-            top: 0;
-            z-index: 20;
-            background-color: var(--bg-header);
-            border-bottom: 1px solid var(--border-strong);
-            border-right: 1px solid var(--border-subtle);
-            padding: 7px 6px;
-            text-align: center;
-            box-shadow: 0 3px 8px rgba(0, 0, 0, 0.65);
-        }
-
-        .schedule-table thead th:last-child {
-            border-right: none;
-        }
-
-        .schedule-table thead th.sticky-corner {
-            position: sticky;
-            top: 0;
-            left: 0;
-            z-index: 30;
-            width: 58px;
-            min-width: 58px;
-            max-width: 58px;
-            background-color: #0e141c;
-            box-shadow: 2px 3px 8px rgba(0, 0, 0, 0.85);
-        }
-
-        .schedule-table tbody td.sticky-hour {
-            position: sticky;
-            left: 0;
-            z-index: 15;
-            width: 58px;
-            min-width: 58px;
-            max-width: 58px;
-            background-color: #101822;
-            border-bottom: 1px solid var(--border-subtle);
-            border-right: 1px solid var(--border-strong);
-            text-align: center;
-            font-size: 12px;
-            font-weight: 800;
-            color: #e2e8f0;
-            padding: 4px;
-            box-shadow: 2px 0 8px rgba(0, 0, 0, 0.7);
-        }
-
-        .schedule-table tbody td.slot-cell {
-            padding: 4px;
-            border-bottom: 1px solid var(--border-subtle);
-            border-right: 1px solid var(--border-subtle);
-            vertical-align: stretch;
-        }
-
-        .schedule-table tbody td.slot-cell:last-child {
-            border-right: none;
-        }
-
-        .schedule-table tbody td.today-col {
-            background-color: rgba(59, 130, 246, 0.04);
-        }
-
-        .day-header-title {
-            display: inline-flex;
-            align-items: center;
-            justify-content: center;
-            gap: 4px;
-            font-size: 12px;
-            font-weight: 800;
-            color: #ffffff;
-        }
-
-        .day-header-title.is-today {
-            color: #93c5fd;
-        }
-
-        .today-dot {
-            width: 6px;
-            height: 6px;
-            border-radius: 999px;
-            background-color: #60a5fa;
-            display: inline-block;
-        }
-
-        .loc-badge {
-            display: inline-block;
-            max-width: 100%;
-            overflow: hidden;
-            text-overflow: ellipsis;
-            white-space: nowrap;
-            font-size: 10px;
-            font-weight: 700;
-            padding: 1px 6px;
-            border-radius: 6px;
-            margin-top: 2px;
-            border: 1px solid rgba(129, 140, 248, 0.35);
-            background-color: rgba(99, 102, 241, 0.18);
-            color: #c7d2fe;
-        }
-
-        .loc-badge.cmentarz {
-            background-color: rgba(139, 92, 246, 0.2);
-            border-color: rgba(167, 139, 250, 0.45);
-            color: #ddd6fe;
-        }
-
-        .loc-badge.netto {
-            background-color: rgba(245, 158, 11, 0.2);
-            border-color: rgba(251, 191, 36, 0.45);
-            color: #fde68a;
-        }
-
-        /* Kafelki slotów */
-        .slot-free-btn {
-            width: 100%;
-            min-height: 44px;
-            border-radius: 8px;
-            border: 1px solid #475569;
-            background-color: #1a2433;
-            color: #f1f5f9;
-            font-family: inherit;
-            cursor: pointer;
-            display: flex;
-            align-items: center;
-            justify-content: center;
-            gap: 4px;
-            padding: 4px 6px;
-            transition: background-color 0.15s ease, border-color 0.15s ease;
-        }
-
-        .slot-free-btn:hover {
-            background-color: #243347;
-            border-color: #60a5fa;
-        }
-
-        .slot-free-btn.selected {
-            background-color: #1e3a8a;
-            border: 2px solid #60a5fa;
-            color: #ffffff;
-            box-shadow: 0 0 0 2px rgba(96, 165, 250, 0.25);
-        }
-
-        .slot-partial-box {
-            width: 100%;
-            min-height: 44px;
-            border-radius: 8px;
-            border: 1px solid rgba(245, 158, 11, 0.65);
-            background-color: rgba(120, 53, 15, 0.35);
-            padding: 4px 6px;
-            display: flex;
-            flex-direction: column;
-            justify-content: space-between;
-            gap: 3px;
-        }
-
-        .slot-partial-box.selected {
-            background-color: rgba(30, 58, 138, 0.65);
-            border: 2px solid #60a5fa;
-        }
-
-        .slot-full-btn {
-            width: 100%;
-            min-height: 44px;
-            border-radius: 8px;
-            border: 1px solid rgba(16, 185, 129, 0.55);
-            background-color: rgba(6, 78, 59, 0.42);
-            color: #ecfdf5;
-            font-family: inherit;
-            text-align: left;
-            cursor: pointer;
-            padding: 4px 6px;
-            display: flex;
-            flex-direction: column;
-            justify-content: space-between;
-            gap: 2px;
-        }
-
-        .slot-full-btn:hover {
-            background-color: rgba(6, 95, 70, 0.62);
-        }
-
-        .person-name-text {
-            font-size: 11px;
-            font-weight: 700;
-            line-height: 1.25;
-            word-break: break-word;
-            color: #ffffff;
-        }
-
-        .slot-tag {
-            font-size: 9px;
-            font-weight: 800;
-            padding: 1px 4px;
-            border-radius: 4px;
-            flex-shrink: 0;
-        }
-
-        .slot-tag-free {
-            color: #34d399;
-        }
-
-        .slot-tag-partial {
-            background-color: rgba(245, 158, 11, 0.25);
-            color: #fde68a;
-        }
-
-        .slot-tag-full {
-            background-color: rgba(16, 185, 129, 0.25);
-            color: #a7f3d0;
-        }
-
-        .slot-partial-footer {
-            display: flex;
-            align-items: center;
-            justify-content: space-between;
-            gap: 4px;
-            padding-top: 2px;
-            border-top: 1px solid rgba(245, 158, 11, 0.25);
-        }
-
-        .slot-mini-btn {
-            border: none;
-            background: transparent;
-            font-family: inherit;
-            font-size: 10px;
-            font-weight: 700;
-            cursor: pointer;
-            padding: 1px 4px;
-            border-radius: 4px;
-        }
-
-        .slot-add-btn {
-            color: #6ee7b7;
-        }
-
-        .slot-add-btn:hover {
-            background-color: rgba(16, 185, 129, 0.2);
-        }
-
-        .slot-add-btn.is-selected {
-            background-color: rgba(59, 130, 246, 0.35);
-            color: #dbeafe;
-        }
-
-        .slot-details-btn {
-            color: #cbd5e1;
-        }
-
-        .slot-details-btn:hover {
-            color: #ffffff;
-            background-color: rgba(255, 255, 255, 0.08);
-        }
-
-        /* Legenda pod siatką */
-        .legend-row {
-            margin-top: 6px;
-            padding: 0 2px;
-            display: flex;
-            flex-wrap: wrap;
-            align-items: center;
-            justify-content: space-between;
-            gap: 6px;
-            font-size: 11px;
-            color: var(--text-muted);
-        }
-
-        .legend-items {
-            display: flex;
-            flex-wrap: wrap;
-            align-items: center;
-            gap: 10px;
-        }
-
-        .legend-item {
-            display: inline-flex;
-            align-items: center;
-            gap: 4px;
-        }
-
-        .legend-swatch {
-            width: 10px;
-            height: 10px;
-            border-radius: 3px;
-            display: inline-block;
-        }
-
-        /* Widok Rzut ogólny */
-        .overview-section {
-            flex: 1;
-            padding: 6px 10px 32px;
-        }
-
-        @media (min-width: 640px) {
-            .overview-section {
-                padding: 8px 20px 36px;
-            }
-        }
-
-        .overview-banner {
-            background-color: var(--bg-surface-2);
-            border: 1px solid var(--border-subtle);
-            border-radius: 12px;
-            padding: 10px 12px;
-            margin-bottom: 10px;
-            display: flex;
-            flex-wrap: wrap;
-            align-items: center;
-            justify-content: space-between;
-            gap: 10px;
-        }
-
-        .overview-grid {
-            display: grid;
-            grid-template-columns: 1fr;
-            gap: 10px;
-        }
-
-        @media (min-width: 640px) {
-            .overview-grid {
-                grid-template-columns: repeat(2, 1fr);
-            }
-        }
-
-        @media (min-width: 1024px) {
-            .overview-grid {
-                grid-template-columns: repeat(3, 1fr);
-            }
-        }
-
-        @media (min-width: 1280px) {
-            .overview-grid {
-                grid-template-columns: repeat(6, 1fr);
-            }
-        }
-
-        .overview-day-card {
-            background-color: var(--bg-surface-2);
-            border: 1px solid var(--border-subtle);
-            border-radius: 12px;
-            padding: 10px;
-            display: flex;
-            flex-direction: column;
-            gap: 8px;
-        }
-
-        .overview-day-card.is-today {
-            border-color: rgba(96, 165, 250, 0.55);
-        }
-
-        .overview-day-head {
-            padding-bottom: 6px;
-            border-bottom: 1px solid var(--border-subtle);
-            display: flex;
-            align-items: flex-start;
-            justify-content: space-between;
-            gap: 6px;
-        }
-
-        .overview-slots-stack {
-            display: flex;
-            flex-direction: column;
-            gap: 5px;
-        }
-
-        .ov-slot-empty {
-            display: flex;
-            align-items: center;
-            justify-content: space-between;
-            gap: 6px;
-            padding: 4px 8px;
-            border-radius: 8px;
-            background-color: rgba(15, 20, 25, 0.75);
-            border: 1px solid rgba(38, 50, 65, 0.8);
-            font-size: 11px;
-        }
-
-        .ov-slot-partial {
-            padding: 6px 8px;
-            border-radius: 8px;
-            background-color: rgba(120, 53, 15, 0.35);
-            border: 1px solid rgba(245, 158, 11, 0.5);
-            font-size: 11px;
-        }
-
-        .ov-slot-full {
-            padding: 6px 8px;
-            border-radius: 8px;
-            background-color: rgba(6, 78, 59, 0.38);
-            border: 1px solid rgba(16, 185, 129, 0.45);
-            font-size: 11px;
-        }
-
-        /* Dolny pasek z dużym grafitowym polem wpisywania i przyciskiem Rezerwuję */
-        .bottom-quick-bar {
-            position: fixed;
-            bottom: 0;
-            left: 0;
-            right: 0;
-            z-index: 30;
-            background-color: rgba(17, 22, 29, 0.96);
-            border-top: 1px solid var(--border-strong);
-            padding: 7px 10px;
-            box-shadow: 0 -8px 24px rgba(0, 0, 0, 0.85);
-        }
-
-        @media (min-width: 640px) {
-            .bottom-quick-bar {
-                padding: 8px 20px;
-            }
-        }
-
-        .selected-summary-bar {
-            margin-bottom: 6px;
-            padding: 4px 8px;
-            border-radius: 8px;
-            background-color: #1a2330;
-            border: 1px solid rgba(96, 165, 250, 0.45);
-            display: flex;
-            align-items: center;
-            justify-content: space-between;
-            gap: 8px;
-        }
-
-        .selected-chips-list {
-            display: flex;
-            align-items: center;
-            gap: 5px;
-            overflow-x: auto;
-            font-size: 11px;
-        }
-
-        .selected-chip {
-            display: inline-flex;
-            align-items: center;
-            gap: 4px;
-            padding: 2px 7px;
-            border-radius: 6px;
-            background-color: #0f1419;
-            border: 1px solid var(--border-strong);
-            color: #e2e8f0;
-            white-space: nowrap;
-        }
-
-        .quick-form-row {
-            display: flex;
-            align-items: center;
-            gap: 8px;
-        }
-
-        .graphite-input {
-            flex: 1;
-            min-width: 0;
-            height: 44px;
-            padding: 0 14px;
-            border-radius: 12px;
-            background-color: var(--bg-input);
-            border: 1.5px solid #64748b;
-            color: #ffffff;
-            font-family: inherit;
-            font-size: 15px;
-            font-weight: 700;
-            outline: none;
-            transition: background-color 0.15s ease, border-color 0.15s ease, box-shadow 0.15s ease;
-        }
-
-        @media (min-width: 640px) {
-            .graphite-input {
-                height: 46px;
-                font-size: 16px;
-            }
-        }
-
-        .graphite-input::placeholder {
-            color: #cbd5e1;
-            font-weight: 500;
-        }
-
-        .graphite-input:hover {
-            background-color: var(--bg-input-hover);
-        }
-
-        .graphite-input:focus {
-            background-color: #323c4a;
-            border-color: #60a5fa;
-            box-shadow: 0 0 0 3px rgba(59, 130, 246, 0.28);
-        }
-
-        .btn-reserve {
-            height: 44px;
-            padding: 0 16px;
-            border-radius: 12px;
-            background-color: #334155;
-            border-color: #475569;
-            color: #ffffff;
-            font-size: 13px;
-            flex-shrink: 0;
-        }
-
-        @media (min-width: 640px) {
-            .btn-reserve {
-                height: 46px;
-                padding: 0 22px;
-                font-size: 14px;
-            }
-        }
-
-        .btn-reserve.has-selection {
-            background-color: #2563eb;
-            border-color: #60a5fa;
-            box-shadow: 0 4px 14px rgba(37, 99, 235, 0.45);
-        }
-
-        .btn-reserve.has-selection:hover:not(:disabled) {
-            background-color: #3b82f6;
-        }
-
-        .btn-reserve.reserve-success-glow {
-            background-color: #10b981 !important;
-            border-color: #6ee7b7 !important;
-            color: #052e16 !important;
-            box-shadow: 0 0 24px rgba(16, 185, 129, 0.9) !important;
-        }
-
-        /* Modale */
-        .modal-backdrop {
-            position: fixed;
-            inset: 0;
-            z-index: 50;
-            background-color: rgba(0, 0, 0, 0.78);
-            display: flex;
-            align-items: center;
-            justify-content: center;
-            padding: 14px;
-        }
-
-        .modal-card {
-            width: 100%;
-            max-width: 440px;
-            background-color: var(--bg-surface-2);
-            border: 1px solid var(--border-strong);
-            border-radius: 16px;
-            overflow: hidden;
-            box-shadow: 0 24px 48px rgba(0, 0, 0, 0.85);
-            max-height: 90vh;
-            display: flex;
-            flex-direction: column;
-        }
-
-        .modal-card-wide {
-            max-width: 720px;
-        }
-
-        .modal-header {
-            padding: 14px 18px;
-            background-color: #0f1419;
-            border-bottom: 1px solid var(--border-subtle);
-            display: flex;
-            align-items: flex-start;
-            justify-content: space-between;
-            gap: 10px;
-        }
-
-        .modal-body {
-            padding: 16px 18px;
-            overflow-y: auto;
-            display: flex;
-            flex-direction: column;
-            gap: 12px;
-        }
-
-        .modal-footer {
-            padding: 12px 18px;
-            background-color: #0f1419;
-            border-top: 1px solid var(--border-subtle);
-            display: flex;
-            align-items: center;
-            justify-content: flex-end;
-            gap: 8px;
-        }
-
-        .field-input, .field-select, .field-textarea {
-            width: 100%;
-            border-radius: 10px;
-            background-color: #0f1419;
-            border: 1px solid var(--border-strong);
-            color: #ffffff;
-            font-family: inherit;
-            font-size: 13px;
-            outline: none;
-        }
-
-        .field-input, .field-select {
-            height: 40px;
-            padding: 0 12px;
-        }
-
-        .field-textarea {
-            padding: 10px 12px;
-            resize: vertical;
-        }
-
-        .field-input:focus, .field-select:focus, .field-textarea:focus {
-            border-color: #60a5fa;
-        }
-
-        .admin-tabs-bar {
-            padding: 8px 16px 0;
-            background-color: #0f1419;
-            border-bottom: 1px solid var(--border-subtle);
-            display: flex;
-            gap: 6px;
-            overflow-x: auto;
-        }
-
-        .admin-tab-btn {
-            padding: 8px 12px;
-            background: transparent;
-            border: none;
-            border-bottom: 2px solid transparent;
-            color: var(--text-muted);
-            font-family: inherit;
-            font-size: 12px;
-            font-weight: 700;
-            cursor: pointer;
-            white-space: nowrap;
-            display: inline-flex;
-            align-items: center;
-            gap: 6px;
-        }
-
-        .admin-tab-btn.active {
-            color: #60a5fa;
-            border-bottom-color: #3b82f6;
-        }
-
-        /* Komunikaty Toast */
-        .toast-container {
-            position: fixed;
-            top: 14px;
-            right: 14px;
-            z-index: 70;
-            display: flex;
-            flex-direction: column;
-            gap: 8px;
-            max-width: 320px;
-            width: calc(100% - 28px);
-            pointer-events: none;
-        }
-
-        .toast-item {
-            pointer-events: auto;
-            padding: 10px 14px;
-            border-radius: 12px;
-            border: 1px solid var(--border-strong);
-            background-color: #1a2432;
-            color: #ffffff;
-            font-size: 12px;
-            font-weight: 600;
-            box-shadow: 0 12px 24px rgba(0, 0, 0, 0.7);
-            transition: opacity 0.25s ease, transform 0.25s ease;
-        }
-
-        .toast-item.success {
-            background-color: #064e3b;
-            border-color: #34d399;
-            color: #ecfdf5;
-        }
-
-        .toast-item.error {
-            background-color: #7f1d1d;
-            border-color: #f87171;
-            color: #fef2f2;
-        }
-    </style>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+<title>Grafik Rezerwacji Terminów</title>
+<style>
+:root{
+  --bg:#eef3f9;
+  --panel:#ffffff;
+  --panel-2:#e5eef9;
+  --border:#c9d7e8;
+  --text:#0f2035;
+  --muted:#49607a;
+  --accent:#2d63a8;
+  --accent-dark:#1d4478;
+  --accent-soft:#d9e8fa;
+  --today-bg:#e1eefc;
+  --today-border:#2d63a8;
+  --today-tag:#1d4478;
+  --slot-bg:#ffffff;
+  --slot-past:#f1f5fa;
+  --slot-full:#e8f6ee;
+  --slot-sel:#cfe3fb;
+  --success:#15803d;
+  --danger:#b91c1c;
+  --shadow:0 4px 14px rgba(15,32,53,.07);
+}
+*,*::before,*::after{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;padding:0;height:100%;font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;background:var(--bg);color:var(--text);overflow:hidden}
+.app{display:flex;flex-direction:column;height:100dvh;max-width:1400px;margin:0 auto}
+.topbar{flex-shrink:0;background:linear-gradient(135deg,#1d4478 0%,#2d63a8 58%,#3a74bd 100%);color:#fff;border-bottom:2px solid rgba(255,255,255,.22);padding:10px 14px;display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px;box-shadow:0 3px 12px rgba(29,68,120,.22)}
+.week-nav,.controls-row{display:flex;align-items:center;gap:8px}
+.week-label{font-size:16px;font-weight:700;min-width:148px;text-align:center;color:#fff;letter-spacing:.2px}
+.icon-btn{background:rgba(255,255,255,.16);color:#fff;border:1px solid rgba(255,255,255,.32);border-radius:10px;min-width:40px;height:40px;display:inline-flex;align-items:center;justify-content:center;font-size:18px;font-weight:700;cursor:pointer;touch-action:manipulation;transition:background .15s ease,transform .1s ease}
+.icon-btn:hover{background:rgba(255,255,255,.26)}
+.icon-btn:active{transform:scale(.97)}
+.today-btn{padding:0 14px;font-size:14px}
+.seg{display:flex;background:rgba(15,32,53,.26);border:1px solid rgba(255,255,255,.24);border-radius:10px;padding:3px;gap:3px}
+.seg button{background:transparent;color:#e7f0fc;border:none;border-radius:7px;padding:7px 12px;font-size:14px;font-weight:600;cursor:pointer;transition:background .15s ease,color .15s ease}
+.seg button.active{background:#ffffff;color:var(--accent-dark);box-shadow:0 1px 4px rgba(15,32,53,.14)}
+.main{flex:1;min-height:160px;overflow:auto;-webkit-overflow-scrolling:touch;overscroll-behavior:contain;position:relative;background:var(--bg)}
+table.schedule{border-collapse:separate;border-spacing:0;width:100%;table-layout:fixed}
+table.schedule th,table.schedule td{border-right:1px solid var(--border);border-bottom:1px solid var(--border);padding:0;vertical-align:top}
+table.schedule thead th{position:sticky;top:0;z-index:20;background:var(--panel);padding:8px 4px;text-align:center;border-bottom:2px solid var(--accent);box-shadow:0 2px 6px rgba(15,32,53,.06)}
+table.schedule th.corner{left:0;z-index:30;width:58px;font-size:12px;color:var(--muted);vertical-align:middle;background:var(--panel)}
+table.schedule td.time-col{position:sticky;left:0;z-index:10;width:58px;background:var(--panel-2);color:var(--accent-dark);font-size:13px;font-weight:700;text-align:center;vertical-align:middle;padding:8px 4px}
+table.schedule thead th.today{background:linear-gradient(180deg,#e9f2fe 0%,#d7e8fc 100%);border-bottom:3px solid var(--today-border)}
+table.schedule thead th.past{background:#f2f5f9;opacity:.84}
+.day-name{font-size:clamp(11px,1.3vw,14px);font-weight:700;color:var(--text)}
+.day-date{font-size:11px;color:var(--muted);margin-top:2px}
+.loc-badge{display:inline-block;margin-top:4px;padding:2px 7px;border-radius:999px;font-size:10px;font-weight:700;text-transform:uppercase;letter-spacing:.3px}
+.loc-cmentarz{background:#d8e8fc;border:1px solid #8eb4e3;color:#1c3f6e}
+.loc-netto{background:#fbf0d9;border:1px solid #e2c285;color:#7a4f0c}
+.today-tag{display:inline-block;margin-left:4px;padding:1px 6px;border-radius:999px;background:var(--today-tag);color:#fff;font-size:10px;font-weight:800}
+.slot-cell{height:76px;background:var(--slot-bg);padding:4px;cursor:pointer;transition:background .12s ease}
+.slot-cell:hover:not(.past):not(.full){background:#f2f7fe}
+.slot-cell.today{background:#f6faff;box-shadow:inset 3px 0 0 var(--today-border)}
+.slot-cell.past{background:var(--slot-past);color:#7b8b9e;cursor:not-allowed}
+.slot-cell.past.admin-view{cursor:pointer}
+.slot-cell:focus-visible{outline:2px solid var(--accent-dark);outline-offset:-2px}
+.slot-cell.full{background:var(--slot-full);cursor:not-allowed}
+.slot-cell.full.admin-view{cursor:pointer}
+.slot-cell.selected{background:var(--slot-sel);outline:2px solid var(--accent-dark);outline-offset:-2px}
+.slot-inner{display:flex;flex-direction:column;gap:3px;height:100%}
+.entry{background:linear-gradient(180deg,#eef5fd 0%,#dce9f9 100%);border:1px solid #a8c4e5;border-radius:7px;padding:2px 5px 2px 7px;min-height:28px;font-size:clamp(11px,1.2vw,13px);font-weight:600;color:var(--text);display:flex;align-items:center;justify-content:space-between;gap:4px}
+.slot-cell.past .entry,.hour-row.past .entry{opacity:.78}
+.entry span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.entry .del-x{background:var(--danger);color:#fff;border:none;border-radius:6px;font-size:18px;line-height:1;font-weight:700;min-width:34px;height:26px;cursor:pointer;flex-shrink:0;touch-action:manipulation}
+.entry .del-x:active{filter:brightness(1.15)}
+.slot-free{margin-top:auto;font-size:11px;color:#546c88;text-align:center;padding:2px 0;font-weight:500}
+.slot-past-label{margin-top:auto;font-size:10px;color:#8a99ad;text-align:center;padding:2px 0;font-weight:600}
+.mobile-days{display:flex;gap:6px;padding:8px;background:var(--panel);border-bottom:1px solid var(--border);position:sticky;top:0;z-index:5}
+.chip{flex:1;min-width:0;background:var(--panel-2);border:1px solid var(--border);border-radius:10px;color:var(--text);padding:7px 2px;text-align:center;cursor:pointer;font-size:14px;font-weight:800;touch-action:manipulation}
+.chip small{display:block;font-size:10px;color:var(--muted);font-weight:600;margin-top:1px}
+.chip.sel{background:var(--accent);border-color:var(--accent);color:#fff}
+.chip.sel small{color:#e6eef8}
+.chip.today{box-shadow:inset 0 -3px 0 var(--today-border)}
+.day-title{display:flex;align-items:center;gap:8px;flex-wrap:wrap;padding:10px 12px 2px;font-size:15px}
+.hour-row{display:flex;gap:10px;margin:8px;background:var(--slot-bg);border:1px solid var(--border);border-radius:12px;padding:8px;min-height:58px;cursor:pointer;box-shadow:var(--shadow)}
+.hour-row.past{background:var(--slot-past);cursor:not-allowed;box-shadow:none}
+.hour-row.past.admin-view{cursor:pointer}
+.hour-row.full{background:var(--slot-full);cursor:not-allowed}
+.hour-row.full.admin-view{cursor:pointer}
+.hour-row.selected{background:var(--slot-sel);outline:2px solid var(--accent-dark)}
+.hr-time{width:50px;flex-shrink:0;font-weight:800;color:var(--accent-dark);display:flex;align-items:center;font-size:14px}
+.hr-body{flex:1;min-width:0;display:flex;flex-direction:column;gap:4px;justify-content:center}
+.hr-free{font-size:12px;color:#546c88}
+.overview{padding:12px;display:grid;grid-template-columns:repeat(auto-fill,minmax(min(260px,100%),1fr));gap:10px}
+.ov-card{background:var(--panel);border:1px solid var(--border);border-radius:14px;padding:12px;box-shadow:var(--shadow)}
+.ov-card.today{border:2px solid var(--today-border);background:#f6faff}
+.ov-card.past{background:#f7f9fc;opacity:.88}
+.ov-head{display:flex;align-items:center;justify-content:space-between;gap:6px;border-bottom:1px solid var(--border);padding-bottom:8px;margin-bottom:8px}
+.ov-list{display:flex;flex-direction:column;gap:6px;font-size:14px}
+.ov-row{display:flex;gap:8px}
+.ov-hour{color:var(--accent-dark);font-weight:700;min-width:48px;font-size:13px}
+.ov-empty{color:var(--muted);font-size:13px;font-style:italic}
+.bottom-bar{flex-shrink:0;background:linear-gradient(180deg,#ffffff 0%,#f5f9fe 100%);border-top:2px solid var(--accent);padding:10px 14px calc(10px + env(safe-area-inset-bottom));display:flex;flex-direction:column;gap:8px;box-shadow:0 -4px 16px rgba(15,32,53,.07)}
+.selected-info{font-size:14px;color:var(--text);font-weight:600;min-height:20px;display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap}
+.muted{color:var(--muted);font-weight:500}
+.warn{color:var(--danger)!important;font-weight:700}
+.input-row{display:flex;gap:8px}
+.name-input{flex:1;min-width:0;background:#ffffff;color:var(--text);border:2px solid #adc3dc;border-radius:12px;padding:12px 14px;font-size:16px;font-weight:600;outline:none;transition:border-color .15s ease,box-shadow .15s ease}
+.name-input:focus{border-color:var(--accent);box-shadow:0 0 0 3px rgba(45,99,168,.16)}
+.book-btn{background:linear-gradient(135deg,#1d4478 0%,#2d63a8 100%);color:#fff;border:none;border-radius:12px;padding:0 22px;font-size:16px;font-weight:700;cursor:pointer;min-width:124px;min-height:48px;touch-action:manipulation;box-shadow:0 3px 10px rgba(29,68,120,.25)}
+.book-btn:hover{filter:brightness(1.06)}
+.book-btn:disabled{opacity:.55;cursor:not-allowed;box-shadow:none}
+.book-btn.saved{background:var(--success)!important}
+.modal-backdrop{position:fixed;inset:0;background:rgba(15,32,53,.55);backdrop-filter:blur(2px);display:none;align-items:center;justify-content:center;padding:16px;z-index:100}
+.modal-backdrop.open{display:flex}
+.modal{width:100%;max-width:440px;max-height:100%;overflow:auto;background:var(--panel);border:1px solid var(--border);border-radius:16px;padding:18px;display:flex;flex-direction:column;gap:12px;box-shadow:0 12px 32px rgba(15,32,53,.18)}
+.field{display:flex;flex-direction:column;gap:5px}
+.field label{font-size:13px;color:var(--muted);font-weight:600}
+.field input{background:#fff;color:var(--text);border:1px solid var(--border);border-radius:9px;padding:10px 12px;font-size:16px}
+.modal-actions{display:flex;justify-content:flex-end;gap:8px;flex-wrap:wrap}
+.btn-sec,.btn-pri{border-radius:9px;padding:10px 14px;font-size:14px;font-weight:600;cursor:pointer}
+.btn-sec{background:var(--panel-2);border:1px solid var(--border);color:var(--text)}
+.btn-pri{background:var(--accent);border:none;color:#fff}
+.status-msg{font-size:13px;color:var(--success);min-height:16px}
+.status-msg.err{color:var(--danger)}
+.confirm-toast{position:fixed;inset:0;display:flex;align-items:center;justify-content:center;padding:20px;pointer-events:none;opacity:0;transform:scale(.82);transition:opacity .16s ease,transform .16s ease;z-index:200}
+.confirm-toast.show{opacity:1;transform:scale(1)}
+.smile-card{background:var(--panel);border:2px solid var(--accent);border-radius:24px;padding:20px 24px;box-shadow:0 18px 42px rgba(15,32,53,.26);display:flex;flex-direction:column;align-items:center;gap:8px;max-width:340px;text-align:center}
+.smile-svg{width:118px;height:118px;display:block}
+.smile-svg .face-ring{transform-origin:60px 60px;animation:facePop .95s ease forwards}
+.smile-svg .eye{transform-box:fill-box;transform-origin:center;animation:eyeBlink .95s ease forwards}
+.smile-svg .mouth{animation:smileBounce .95s ease forwards}
+.confirm-caption{font-size:15px;font-weight:800;color:var(--accent-dark);letter-spacing:.2px;line-height:1.25}
+.confirm-slot{font-size:13px;font-weight:700;color:var(--success);line-height:1.3}
+@keyframes facePop{
+  0%{transform:scale(.6)}
+  22%{transform:scale(1.08)}
+  40%{transform:scale(1)}
+  100%{transform:scale(1)}
+}
+@keyframes eyeBlink{
+  0%,38%,64%,100%{transform:scaleY(1)}
+  50%{transform:scaleY(.12)}
+}
+@keyframes smileBounce{
+  0%,25%{stroke-dashoffset:0;transform:translateY(0)}
+  55%{transform:translateY(-2px)}
+  100%{transform:translateY(0)}
+}
+@media (max-width:560px){
+  .topbar{padding:8px;gap:6px}
+  .week-nav,.controls-row{gap:6px}
+  .week-label{min-width:0;font-size:14px;padding:0 2px}
+  .icon-btn{min-width:38px;height:38px}
+  .today-btn{padding:0 10px;font-size:13px}
+  .seg button{padding:6px 9px;font-size:13px}
+}
+@media (max-height:480px){
+  .bottom-bar{padding-top:6px;padding-bottom:calc(6px + env(safe-area-inset-bottom))}
+  .name-input{padding:8px 12px}.book-btn{min-height:40px}
+}
+</style>
 </head>
 <body>
-    <div class="app-shell">
-        <!-- Górny pasek informacyjny aktywnego administratora -->
-        <div id="admin-active-banner" class="admin-banner hidden">
-            <div class="container-max admin-banner-inner">
-                <div class="admin-banner-title">
-                    <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10"/><path d="m9 12 2 2 4-4"/></svg>
-                    <span>Tryb administratora aktywny – pełna edycja i usuwanie wpisów.</span>
-                </div>
-                <div class="admin-banner-actions">
-                    <button type="button" onclick="openAdminPanel('entries')" class="btn" style="padding: 3px 9px; font-size: 11px; background: rgba(245,158,11,0.25); border-color: rgba(251,191,36,0.5); color: #fef3c7;">
-                        Zarządzaj
-                    </button>
-                    <button type="button" onclick="logoutAdmin()" class="btn" style="padding: 3px 9px; font-size: 11px; background: #0f1419; border-color: rgba(245,158,11,0.4); color: #fde68a;">
-                        Wyloguj
-                    </button>
-                </div>
-            </div>
-        </div>
-
-        <!-- Nagłówek główny -->
-        <header class="top-header">
-            <div class="container-max">
-                <div class="header-top-row">
-                    <div class="header-title-group">
-                        <div class="header-badges-line">
-                            <h1 id="app-main-title" class="main-title">Grafik rezerwacji</h1>
-                            <span id="connection-badge" class="badge">
-                                <span class="badge-dot"></span>
-                                <span id="connection-badge-text">Gotowy (lokalnie)</span>
-                            </span>
-                            <span id="role-badge" class="badge">
-                                <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="#60a5fa" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M19 21v-2a4 4 0 0 0-4-4H9a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>
-                                <span>Widok użytkownika</span>
-                            </span>
-                        </div>
-                        <p id="app-main-subtitle" class="main-subtitle">
-                            1. Dotknij wolnego pola. 2. Wpisz imię i nazwisko (najpierw imię, potem nazwisko). 3. Kliknij „Rezerwuję”. Na godzinę mogą zapisać się maks. 2 osoby.
-                        </p>
-                    </div>
-
-                    <!-- Przycisk Panelu Administratora z ikoną SVG -->
-                    <button
-                        type="button"
-                        id="admin-trigger-btn"
-                        onclick="handleAdminButtonClick()"
-                        class="btn btn-admin-trigger"
-                        title="Logowanie i Panel Administratora (PIN)"
-                        aria-label="Panel Administratora"
-                    >
-                        <span id="admin-trigger-icon-wrap" style="display: inline-flex; align-items: center;">
-                            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#60a5fa" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><rect width="18" height="11" x="3" y="11" rx="2" ry="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>
-                        </span>
-                        <span id="admin-trigger-label">Admin</span>
-                        <span id="admin-unread-badge" class="unread-pill hidden">0</span>
-                    </button>
-                </div>
-
-                <!-- Pasek nawigacji tygodniowej i przełącznik widoków -->
-                <div class="toolbar-bar">
-                    <div class="week-nav">
-                        <button
-                            type="button"
-                            onclick="changeWeek(-1)"
-                            class="btn btn-icon"
-                            title="Poprzedni tydzień"
-                            aria-label="Poprzedni tydzień"
-                        >
-                            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="m15 18-6-6 6-6"/></svg>
-                        </button>
-
-                        <div class="week-label-wrap">
-                            <span id="week-range-label" class="week-range-label">14.12 – 19.12.2026</span>
-                            <button
-                                type="button"
-                                id="today-btn"
-                                onclick="goToCurrentWeek()"
-                                class="btn btn-today hidden"
-                            >
-                                Bieżący
-                            </button>
-                        </div>
-
-                        <button
-                            type="button"
-                            onclick="changeWeek(1)"
-                            class="btn btn-icon"
-                            title="Następny tydzień"
-                            aria-label="Następny tydzień"
-                        >
-                            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="m9 18 6-6-6-6"/></svg>
-                        </button>
-                    </div>
-
-                    <div class="view-switcher">
-                        <button
-                            type="button"
-                            id="view-btn-grid"
-                            onclick="switchMainView('grid')"
-                            class="btn view-tab-btn active"
-                        >
-                            Grafik
-                        </button>
-                        <button
-                            type="button"
-                            id="view-btn-overview"
-                            onclick="switchMainView('overview')"
-                            class="btn view-tab-btn"
-                        >
-                            Rzut ogólny
-                        </button>
-                    </div>
-                </div>
-            </div>
-        </header>
-
-        <!-- WIDOK 1: SIATKA KALENDARZA -->
-        <main id="view-grid-section" class="grid-section">
-            <div class="container-max">
-                <div class="calendar-card">
-                    <div id="calendar-scroll-wrapper" class="calendar-scroll">
-                        <table class="schedule-table">
-                            <thead id="calendar-table-head"></thead>
-                            <tbody id="calendar-table-body"></tbody>
-                        </table>
-                    </div>
-                </div>
-
-                <!-- Legenda statusów i miejsc -->
-                <div class="legend-row">
-                    <div class="legend-items">
-                        <span class="legend-item">
-                            <span class="legend-swatch" style="background:#1a2433; border:1px solid #475569;"></span>
-                            <span>Wolne (0/2)</span>
-                        </span>
-                        <span class="legend-item">
-                            <span class="legend-swatch" style="background:rgba(120,53,15,0.6); border:1px solid #f59e0b;"></span>
-                            <span>1/2 zajęte</span>
-                        </span>
-                        <span class="legend-item">
-                            <span class="legend-swatch" style="background:rgba(6,78,59,0.7); border:1px solid #10b981;"></span>
-                            <span>Pełne (2/2)</span>
-                        </span>
-                        <span class="legend-item">
-                            <span class="legend-swatch" style="background:#1e3a8a; border:1px solid #60a5fa;"></span>
-                            <span>Wybrane</span>
-                        </span>
-                    </div>
-                    <div id="legend-locations-summary" class="legend-items"></div>
-                </div>
-            </div>
-        </main>
-
-        <!-- WIDOK 2: RZUT OGÓLNY TYGODNIA -->
-        <section id="view-overview-section" class="overview-section hidden">
-            <div class="container-max">
-                <div class="overview-banner">
-                    <div>
-                        <h2 style="margin:0; font-size:14px; font-weight:800; color:#ffffff;">Rzut ogólny całego tygodnia</h2>
-                        <p style="margin:2px 0 0; font-size:12px; color:#94a3b8;">
-                            Obsadzone zmiany, pełne pary oraz godziny z 1 wolnym miejscem do pary.
-                        </p>
-                    </div>
-                    <button
-                        type="button"
-                        onclick="copyWeeklyOverviewText()"
-                        class="btn"
-                        style="height:34px; padding:0 12px; font-size:12px; background:#2563eb; color:#ffffff;"
-                    >
-                        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><rect width="14" height="14" x="8" y="8" rx="2" ry="2"/><path d="M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2"/></svg>
-                        <span>Kopiuj tekst grafiku</span>
-                    </button>
-                </div>
-                <div id="overview-days-grid" class="overview-grid"></div>
-            </div>
-        </section>
-
-        <!-- DOLNY PASEK Z GRAFITOWYM POLEM WPISYWANIA I PRZYCISKIEM REZERWUJĘ -->
-        <div id="bottom-quick-bar" class="bottom-quick-bar">
-            <div class="container-max">
-                <div id="selected-summary-bar" class="selected-summary-bar hidden">
-                    <div id="selected-chips-list" class="selected-chips-list"></div>
-                    <button
-                        type="button"
-                        onclick="clearSelections()"
-                        class="btn"
-                        style="padding: 2px 8px; font-size: 11px; background:#0f1419; border-color:#475569; color:#e2e8f0; flex-shrink:0;"
-                    >
-                        Wyczyść
-                    </button>
-                </div>
-
-                <form onsubmit="handleQuickReserve(event)" class="quick-form-row">
-                    <input
-                        type="text"
-                        id="user-fullname-input"
-                        maxlength="60"
-                        autocomplete="name"
-                        placeholder="Imię i Nazwisko..."
-                        class="graphite-input"
-                    >
-                    <button
-                        type="submit"
-                        id="reserve-submit-btn"
-                        class="btn btn-reserve"
-                    >
-                        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M8 2v4"/><path d="M16 2v4"/><rect width="18" height="18" x="3" y="4" rx="2"/><path d="M3 10h18"/><path d="m9 16 2 2 4-4"/></svg>
-                        <span id="reserve-btn-text">Rezerwuję</span>
-                    </button>
-                </form>
-            </div>
-        </div>
+<div class="app">
+  <header class="topbar">
+    <div class="week-nav">
+      <button class="icon-btn" id="prevWeek" title="Poprzedni tydzień" aria-label="Poprzedni tydzień">&lsaquo;</button>
+      <div class="week-label" id="weekLabel"></div>
+      <button class="icon-btn" id="nextWeek" title="Następny tydzień" aria-label="Następny tydzień">&rsaquo;</button>
+      <button class="icon-btn today-btn" id="todayBtn" title="Wróć do dzisiejszej daty">Dziś</button>
     </div>
-
-    <!-- MODAL LOGOWANIA PIN-EM ADMINISTRATORA -->
-    <div id="pin-login-modal" class="modal-backdrop hidden">
-        <div class="modal-card">
-            <div class="modal-header">
-                <h3 style="margin:0; font-size:15px; font-weight:800; color:#ffffff; display:flex; align-items:center; gap:8px;">
-                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#fbbf24" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><circle cx="7.5" cy="15.5" r="5.5"/><path d="m21 2-9.6 9.6"/><path d="m15.5 7.5 3 3L22 7l-3-3"/></svg>
-                    <span>Logowanie administratora</span>
-                </h3>
-                <button type="button" onclick="closePinLoginModal()" class="btn btn-icon" style="width:30px; height:30px;" aria-label="Zamknij">
-                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg>
-                </button>
-            </div>
-            <form onsubmit="handlePinLoginSubmit(event)" class="modal-body">
-                <p style="margin:0; font-size:12px; color:#cbd5e1;">
-                    Zwykły użytkownik może tylko zapisać się na wolne miejsce. Podaj PIN administratora, aby edytować, przenosić lub usuwać wpisy.
-                </p>
-                <div>
-                    <label style="display:block; font-size:12px; font-weight:700; margin-bottom:6px; color:#e2e8f0;">PIN administratora</label>
-                    <input
-                        type="password"
-                        id="admin-pin-input"
-                        inputmode="numeric"
-                        maxlength="16"
-                        required
-                        placeholder="Wpisz PIN..."
-                        class="field-input"
-                    >
-                    <p id="pin-error-msg" class="hidden" style="margin:6px 0 0; font-size:12px; color:#f87171;">Nieprawidłowy PIN administratora.</p>
-                </div>
-                <div style="padding:10px; border-radius:10px; background:#0f1419; border:1px solid #263241; font-size:11px; color:#94a3b8;">
-                    W wersji przeglądarkowej bez dedykowanego serwera autoryzacji PIN chroni panel w interfejsie przeglądarki; pełną ochronę bazy danych zapewniają reguły bezpieczeństwa bazy.
-                </div>
-                <div style="display:flex; justify-content:flex-end; gap:8px; padding-top:4px;">
-                    <button type="button" onclick="closePinLoginModal()" class="btn" style="height:36px; padding:0 14px; font-size:12px; background:#1e293b; color:#e2e8f0;">Anuluj</button>
-                    <button type="submit" class="btn" style="height:36px; padding:0 16px; font-size:12px; background:#f59e0b; color:#090d16;">Odblokuj panel</button>
-                </div>
-            </form>
-        </div>
+    <div class="controls-row">
+      <div class="seg">
+        <button id="viewGridBtn" class="active">Grafik</button>
+        <button id="viewOverviewBtn">Rzut ogólny</button>
+      </div>
+      <button class="icon-btn" id="refreshBtn" title="Odśwież" aria-label="Odśwież">&#x21bb;</button>
+      <button class="icon-btn" id="adminBtn" title="Administrator" aria-label="Administrator">&#x2699;</button>
     </div>
+  </header>
 
-    <!-- MODAL SZCZEGÓŁÓW TERMINU -->
-    <div id="slot-modal" class="modal-backdrop hidden">
-        <div class="modal-card">
-            <div class="modal-header">
-                <div>
-                    <div style="display:flex; flex-wrap:wrap; align-items:center; gap:6px;">
-                        <h3 id="modal-title" style="margin:0; font-size:15px; font-weight:800; color:#ffffff;">Termin</h3>
-                        <span id="modal-location-badge" class="loc-badge hidden"></span>
-                    </div>
-                    <p id="modal-subtitle" style="margin:4px 0 0; font-size:12px; color:#94a3b8;">Zajęte miejsca: 0 z 2</p>
-                </div>
-                <button type="button" onclick="closeSlotModal()" class="btn btn-icon" style="width:30px; height:30px;" aria-label="Zamknij">
-                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg>
-                </button>
-            </div>
+  <main class="main" id="mainContainer"></main>
 
-            <div class="modal-body">
-                <div id="modal-bookings-list" style="display:flex; flex-direction:column; gap:8px;"></div>
-                <div id="modal-user-readonly-note" class="hidden" style="padding:10px; border-radius:10px; background:#0f1419; border:1px solid #263241; font-size:12px; color:#94a3b8;">
-                    Usuwanie oraz zmiana istniejących wpisów są zablokowane dla zwykłych użytkowników i dostępne wyłącznie dla administratora.
-                </div>
-                <div id="modal-add-second-box" class="hidden" style="padding-top:10px; border-top:1px solid #263241; display:flex; flex-direction:column; gap:8px;">
-                    <p style="margin:0; font-size:12px; font-weight:700; color:#6ee7b7;">
-                        Zostało 1 wolne miejsce – dopisz kolejną osobę do pary:
-                    </p>
-                    <div style="display:flex; gap:8px;">
-                        <input
-                            type="text"
-                            id="modal-second-name"
-                            maxlength="60"
-                            placeholder="Imię i Nazwisko..."
-                            class="graphite-input"
-                            style="height:40px; font-size:14px;"
-                        >
-                        <button
-                            type="button"
-                            id="modal-add-second-btn"
-                            onclick="submitModalSecondPerson()"
-                            class="btn"
-                            style="height:40px; padding:0 16px; font-size:12px; background:#059669; color:#ffffff;"
-                        >
-                            Dopisz
-                        </button>
-                    </div>
-                </div>
-            </div>
-
-            <div class="modal-footer">
-                <button type="button" onclick="closeSlotModal()" class="btn" style="height:34px; padding:0 14px; font-size:12px; background:#1e293b; color:#e2e8f0;">Zamknij</button>
-            </div>
-        </div>
+  <footer class="bottom-bar">
+    <div class="selected-info" id="selectedInfo"></div>
+    <div class="input-row">
+      <input type="text" id="nameInput" class="name-input" placeholder="Imię i nazwisko" autocomplete="name" maxlength="60" />
+      <button class="book-btn" id="bookBtn">Rezerwuję</button>
     </div>
+  </footer>
+</div>
 
-    <!-- MODAL EDYCJI POJEDYNCZEGO WPISU (ADMIN) -->
-    <div id="edit-booking-modal" class="modal-backdrop hidden">
-        <div class="modal-card">
-            <div class="modal-header">
-                <h3 style="margin:0; font-size:15px; font-weight:800; color:#ffffff;">Edycja rezerwacji (Admin)</h3>
-                <button type="button" onclick="closeEditBookingModal()" class="btn btn-icon" style="width:30px; height:30px;" aria-label="Zamknij">
-                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg>
-                </button>
-            </div>
-            <form onsubmit="saveEditedBooking(event)" class="modal-body">
-                <div>
-                    <label style="display:block; font-size:12px; font-weight:700; margin-bottom:5px; color:#e2e8f0;">Imię i nazwisko (formatowane automatycznie)</label>
-                    <input type="text" id="edit-booking-name" maxlength="60" required class="field-input">
-                    <p id="edit-booking-preview" style="margin:5px 0 0; font-size:12px; color:#93c5fd;"></p>
-                </div>
-                <div style="display:grid; grid-template-columns:1fr 1fr; gap:10px;">
-                    <div>
-                        <label style="display:block; font-size:12px; font-weight:700; margin-bottom:5px; color:#e2e8f0;">Dzień i miejsce</label>
-                        <select id="edit-booking-date" class="field-select"></select>
-                    </div>
-                    <div>
-                        <label style="display:block; font-size:12px; font-weight:700; margin-bottom:5px; color:#e2e8f0;">Godzina</label>
-                        <select id="edit-booking-hour" class="field-select"></select>
-                    </div>
-                </div>
-                <div style="display:flex; justify-content:flex-end; gap:8px; padding-top:6px;">
-                    <button type="button" onclick="closeEditBookingModal()" class="btn" style="height:36px; padding:0 14px; font-size:12px; background:#1e293b; color:#e2e8f0;">Anuluj</button>
-                    <button type="submit" id="edit-booking-save-btn" class="btn" style="height:36px; padding:0 16px; font-size:12px; background:#2563eb; color:#ffffff;">Zapisz zmiany</button>
-                </div>
-            </form>
-        </div>
+<div class="confirm-toast" id="confirmToast" aria-hidden="true">
+  <div class="smile-card">
+    <svg class="smile-svg" viewBox="0 0 120 120" role="img" aria-label="Uśmiechnięta twarz">
+      <g class="face-ring">
+        <circle cx="60" cy="60" r="50" fill="#fde047" stroke="#ca8a04" stroke-width="4" />
+        <circle cx="34" cy="69" r="6" fill="#fb923c" opacity=".45" />
+        <circle cx="86" cy="69" r="6" fill="#fb923c" opacity=".45" />
+        <ellipse class="eye" cx="43" cy="49" rx="6.5" ry="8" fill="#0f2035" />
+        <ellipse class="eye" cx="77" cy="49" rx="6.5" ry="8" fill="#0f2035" />
+        <circle cx="45" cy="46.5" r="2.2" fill="#ffffff" />
+        <circle cx="79" cy="46.5" r="2.2" fill="#ffffff" />
+        <path class="mouth" d="M 35 71 Q 60 95 85 71" fill="none" stroke="#0f2035" stroke-width="6.5" stroke-linecap="round" />
+      </g>
+    </svg>
+    <div class="confirm-caption">BRAWO ZAREZERWOWAŁEŚ TERMIN</div>
+    <div class="confirm-slot" id="confirmSlotText"></div>
+  </div>
+</div>
+
+<div class="modal-backdrop" id="adminModal">
+  <div class="modal">
+    <h2 style="margin:0;font-size:18px;">Panel Administratora</h2>
+    <div id="pinStep">
+      <div class="field">
+        <label for="pinInput">Podaj kod PIN</label>
+        <input type="password" id="pinInput" inputmode="numeric" placeholder="****" autocomplete="off" />
+      </div>
+      <div class="status-msg err" id="pinError"></div>
+      <div class="modal-actions" style="margin-top:8px;">
+        <button class="btn-sec" id="closeAdminBtn1">Zamknij</button>
+        <button class="btn-pri" id="unlockAdminBtn">Odblokuj</button>
+      </div>
     </div>
-
-    <!-- PANEL ADMINISTRATORA -->
-    <div id="admin-modal" class="modal-backdrop hidden">
-        <div class="modal-card modal-card-wide">
-            <div class="modal-header">
-                <div>
-                    <h3 style="margin:0; font-size:15px; font-weight:800; color:#ffffff;">Panel Administratora</h3>
-                    <p id="admin-week-subtitle" style="margin:2px 0 0; font-size:12px; color:#94a3b8;">Tydzień: 14.12 – 19.12.2026</p>
-                </div>
-                <div style="display:flex; align-items:center; gap:6px;">
-                    <button type="button" onclick="logoutAdmin()" class="btn" style="height:30px; padding:0 10px; font-size:11px; background:#1e293b; color:#e2e8f0;">Wyloguj</button>
-                    <button type="button" onclick="closeAdminPanel()" class="btn btn-icon" style="width:30px; height:30px;" aria-label="Zamknij">
-                        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg>
-                    </button>
-                </div>
-            </div>
-
-            <div class="admin-tabs-bar">
-                <button type="button" id="admin-tab-btn-entries" onclick="switchAdminTab('entries')" class="admin-tab-btn active">Wpisy</button>
-                <button type="button" id="admin-tab-btn-notifications" onclick="switchAdminTab('notifications')" class="admin-tab-btn">
-                    <span>Powiadomienia</span>
-                    <span id="admin-tab-unread-pill" class="unread-pill hidden">0</span>
-                </button>
-                <button type="button" id="admin-tab-btn-settings" onclick="switchAdminTab('settings')" class="admin-tab-btn">Nagłówek i miejsca</button>
-                <button type="button" id="admin-tab-btn-pin" onclick="switchAdminTab('pin')" class="admin-tab-btn">Zmiana PIN</button>
-                <button type="button" id="admin-tab-btn-export" onclick="switchAdminTab('export')" class="admin-tab-btn">Eksport / Reset</button>
-            </div>
-
-            <div class="modal-body">
-                <!-- Zakładka 1: Wpisy -->
-                <div id="admin-tab-entries" style="display:flex; flex-direction:column; gap:10px;">
-                    <div style="display:flex; flex-wrap:wrap; justify-content:space-between; gap:8px; font-size:12px; color:#94a3b8;">
-                        <span>Zapisy w wybranym tygodniu: <strong id="admin-week-count" style="color:#ffffff;">0</strong></span>
-                        <span>Kliknij <strong>Edytuj</strong>, aby poprawić nazwę lub przenieść na inny termin</span>
-                    </div>
-                    <div id="admin-bookings-list" style="display:flex; flex-direction:column; gap:8px;"></div>
-                </div>
-
-                <!-- Zakładka 2: Powiadomienia -->
-                <div id="admin-tab-notifications" class="hidden" style="display:flex; flex-direction:column; gap:12px;">
-                    <div style="background:#0f1419; border:1px solid #263241; border-radius:12px; padding:12px; display:flex; flex-direction:column; gap:10px;">
-                        <div style="display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:8px;">
-                            <div>
-                                <div style="font-size:13px; font-weight:700; color:#ffffff;">Powiadomienia przeglądarki</div>
-                                <div id="browser-notif-status-text" style="font-size:12px; color:#94a3b8;">Sprawdzanie...</div>
-                            </div>
-                            <button type="button" id="enable-browser-notif-btn" onclick="enableBrowserNotifications()" class="btn" style="height:34px; padding:0 12px; font-size:12px; background:#f59e0b; color:#090d16;">
-                                Włącz powiadomienia
-                            </button>
-                        </div>
-                        <div>
-                            <label style="display:block; font-size:12px; color:#cbd5e1; margin-bottom:4px;">E-maile administratorów (do mailto:)</label>
-                            <input type="text" id="cfg-admin-emails-input" placeholder="admin@domena.pl" class="field-input">
-                        </div>
-                        <div>
-                            <label style="display:block; font-size:12px; color:#cbd5e1; margin-bottom:4px;">Opcjonalny Webhook URL (JSON POST przy nowym wpisie)</label>
-                            <input type="url" id="cfg-webhook-url-input" placeholder="https://hook.eu2.make.com/..." class="field-input">
-                        </div>
-                        <div style="display:flex; justify-content:flex-end;">
-                            <button type="button" onclick="saveNotificationChannelsConfig()" class="btn" style="height:34px; padding:0 14px; font-size:12px; background:#2563eb; color:#ffffff;">
-                                Zapisz kanały powiadomień
-                            </button>
-                        </div>
-                    </div>
-
-                    <div style="display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:8px; font-size:12px; color:#94a3b8;">
-                        <span>Powiadomienia: <strong id="admin-notif-total-count" style="color:#ffffff;">0</strong></span>
-                        <div style="display:flex; gap:6px;">
-                            <button type="button" onclick="markAllNotificationsRead()" class="btn" style="height:30px; padding:0 10px; font-size:11px; background:#1e293b; color:#e2e8f0;">Oznacz jako przeczytane</button>
-                            <button type="button" id="clear-notifications-btn" onclick="handleClearNotificationsClick()" class="btn" style="height:30px; padding:0 10px; font-size:11px; background:rgba(244,63,94,0.2); border-color:rgba(244,63,94,0.45); color:#fda4af;">
-                                <span id="clear-notifications-label">Wyczyść</span>
-                            </button>
-                        </div>
-                    </div>
-
-                    <div id="admin-notifications-list" style="display:flex; flex-direction:column; gap:8px;"></div>
-                </div>
-
-                <!-- Zakładka 3: Nagłówek i miejsca -->
-                <form id="admin-tab-settings" onsubmit="saveHeaderAndLocationsConfig(event)" class="hidden" style="display:flex; flex-direction:column; gap:12px;">
-                    <div style="background:#0f1419; border:1px solid #263241; border-radius:12px; padding:12px; display:flex; flex-direction:column; gap:10px;">
-                        <div>
-                            <label style="display:block; font-size:12px; font-weight:700; color:#cbd5e1; margin-bottom:4px;">Tytuł główny</label>
-                            <input type="text" id="cfg-title-input" maxlength="80" required class="field-input">
-                        </div>
-                        <div>
-                            <label style="display:block; font-size:12px; font-weight:700; color:#cbd5e1; margin-bottom:4px;">Instrukcja pod tytułem</label>
-                            <textarea id="cfg-subtitle-input" rows="2" maxlength="220" class="field-textarea"></textarea>
-                        </div>
-                    </div>
-
-                    <div style="background:#0f1419; border:1px solid #263241; border-radius:12px; padding:12px; display:flex; flex-direction:column; gap:10px;">
-                        <div style="display:flex; justify-content:space-between; align-items:center;">
-                            <span style="font-size:12px; font-weight:700; color:#cbd5e1;">Miejsca dla dni tygodnia</span>
-                            <button type="button" onclick="resetDefaultLocationsInForm()" class="btn" style="padding:2px 8px; font-size:11px; background:#1e293b; color:#93c5fd;">Domyślne (Cmentarz / Netto)</button>
-                        </div>
-                        <div style="display:grid; grid-template-columns:repeat(auto-fit, minmax(180px, 1fr)); gap:8px;">
-                            <div><label style="display:block; font-size:11px; color:#94a3b8; margin-bottom:3px;">Poniedziałek</label><input type="text" id="cfg-loc-0" maxlength="30" class="field-input"></div>
-                            <div><label style="display:block; font-size:11px; color:#94a3b8; margin-bottom:3px;">Wtorek</label><input type="text" id="cfg-loc-1" maxlength="30" class="field-input"></div>
-                            <div><label style="display:block; font-size:11px; color:#94a3b8; margin-bottom:3px;">Środa</label><input type="text" id="cfg-loc-2" maxlength="30" class="field-input"></div>
-                            <div><label style="display:block; font-size:11px; color:#94a3b8; margin-bottom:3px;">Czwartek</label><input type="text" id="cfg-loc-3" maxlength="30" class="field-input"></div>
-                            <div><label style="display:block; font-size:11px; color:#94a3b8; margin-bottom:3px;">Piątek</label><input type="text" id="cfg-loc-4" maxlength="30" class="field-input"></div>
-                            <div><label style="display:block; font-size:11px; color:#94a3b8; margin-bottom:3px;">Sobota</label><input type="text" id="cfg-loc-5" maxlength="30" class="field-input"></div>
-                        </div>
-                    </div>
-
-                    <div style="background:#0f1419; border:1px solid #263241; border-radius:12px; padding:12px; font-size:12px; color:#94a3b8;">
-                        <strong style="color:#e2e8f0;">Automatyczne formatowanie imienia i nazwiska:</strong> każda osoba jest zapisywana w układzie <em>Imię Nazwisko</em> z wielką pierwszą literą każdego słowa i członu (także po łączniku lub apostrofie); wpis w formie <em>Nazwisko, Imię</em> jest automatycznie zamieniany na <em>Imię Nazwisko</em>.
-                    </div>
-
-                    <div style="display:flex; justify-content:flex-end;">
-                        <button type="submit" id="save-cfg-btn" class="btn" style="height:38px; padding:0 18px; font-size:12px; background:#2563eb; color:#ffffff;">Zapisz ustawienia</button>
-                    </div>
-                </form>
-
-                <!-- Zakładka 4: Zmiana PIN -->
-                <form id="admin-tab-pin" onsubmit="saveNewAdminPin(event)" class="hidden" style="display:flex; flex-direction:column; gap:12px;">
-                    <div style="background:#0f1419; border:1px solid #263241; border-radius:12px; padding:12px; display:flex; flex-direction:column; gap:10px;">
-                        <div style="font-size:13px; font-weight:700; color:#ffffff;">Zmiana PIN-u administratora</div>
-                        <p style="margin:0; font-size:12px; color:#94a3b8;">Domyślny PIN to <strong>1234</strong>. Nowy PIN powinien mieć co najmniej 4 znaki.</p>
-                        <div style="display:grid; grid-template-columns:repeat(auto-fit, minmax(180px, 1fr)); gap:10px;">
-                            <div>
-                                <label style="display:block; font-size:12px; color:#cbd5e1; margin-bottom:4px;">Nowy PIN</label>
-                                <input type="password" id="new-admin-pin-input" inputmode="numeric" minlength="4" maxlength="16" required class="field-input">
-                            </div>
-                            <div>
-                                <label style="display:block; font-size:12px; color:#cbd5e1; margin-bottom:4px;">Powtórz PIN</label>
-                                <input type="password" id="confirm-admin-pin-input" inputmode="numeric" minlength="4" maxlength="16" required class="field-input">
-                            </div>
-                        </div>
-                    </div>
-                    <div style="display:flex; justify-content:flex-end;">
-                        <button type="submit" id="save-pin-btn" class="btn" style="height:38px; padding:0 18px; font-size:12px; background:#f59e0b; color:#090d16;">Zapisz nowy PIN</button>
-                    </div>
-                </form>
-
-                <!-- Zakładka 5: Eksport / Reset -->
-                <div id="admin-tab-export" class="hidden" style="display:flex; flex-direction:column; gap:12px;">
-                    <div style="background:#0f1419; border:1px solid #263241; border-radius:12px; padding:12px; display:flex; flex-direction:column; gap:8px;">
-                        <div style="font-size:13px; font-weight:700; color:#ffffff;">Eksport tygodnia do CSV</div>
-                        <p style="margin:0; font-size:12px; color:#94a3b8;">Pobiera plik CSV z datami, dniami tygodnia, miejscami, godzinami oraz zapisanymi osobami.</p>
-                        <div>
-                            <button type="button" onclick="exportWeekToCSV()" class="btn" style="height:36px; padding:0 14px; font-size:12px; background:#059669; color:#ffffff;">Pobierz plik (.CSV)</button>
-                        </div>
-                    </div>
-
-                    <div style="background:#0f1419; border:1px solid rgba(244,63,94,0.4); border-radius:12px; padding:12px; display:flex; flex-direction:column; gap:8px;">
-                        <div style="font-size:13px; font-weight:700; color:#fda4af;">Wyczyść wybrany tydzień</div>
-                        <p style="margin:0; font-size:12px; color:#94a3b8;">Usuwa wszystkie rezerwacje w aktualnie wybranym tygodniu. Wymaga podwójnego kliknięcia.</p>
-                        <div>
-                            <button type="button" id="admin-clear-week-btn" onclick="handleClearWeekClick()" class="btn" style="height:36px; padding:0 14px; font-size:12px; background:rgba(244,63,94,0.2); border-color:rgba(244,63,94,0.5); color:#fda4af;">
-                                <span id="admin-clear-week-label">Wyczyść wybrany tydzień</span>
-                            </button>
-                        </div>
-                    </div>
-                </div>
-            </div>
-
-            <div class="modal-footer" style="justify-content:space-between;">
-                <span id="session-uid-label" style="font-size:11px; color:#64748b;">Sesja: lokalna</span>
-                <button type="button" onclick="closeAdminPanel()" class="btn" style="height:34px; padding:0 14px; font-size:12px; background:#1e293b; color:#e2e8f0;">Zamknij</button>
-            </div>
-        </div>
+    <div id="adminPanel" style="display:none;flex-direction:column;gap:12px;">
+      <div class="field">
+        <label for="sheetsUrlInput">Wspólny grafik (Google Apps Script URL /exec)</label>
+        <input type="url" id="sheetsUrlInput" placeholder="https://script.google.com/macros/s/.../exec" />
+      </div>
+      <div class="status-msg" id="adminStatus"></div>
+      <div style="font-size:13px;color:var(--muted);">Tryb usuwania jest aktywny: przycisk <b>×</b> przy wpisie usuwa od razu.</div>
+      <div class="modal-actions">
+        <button class="btn-sec" id="logoutAdminBtn">Wyłącz tryb admina</button>
+        <button class="btn-pri" id="saveSheetsBtn">Zapisz link</button>
+        <button class="btn-sec" id="closeAdminBtn2">Zamknij</button>
+      </div>
     </div>
+  </div>
+</div>
 
-    <div id="toast-container" class="toast-container"></div>
+<script>
+(function () {
+  var STORAGE_KEY = 'grafik_rezerwacji_v4';
+  var SHEETS_KEY = 'grafik_sheets_url_v4';
+  var DEFAULT_SHEETS_URL = 'https://script.google.com/macros/s/AKfycbyuK2lP5T0AEUwEjxql7twb6ckCTOkbfmBYRhk4KzOnDRx5DUGOqwIwtkcR9LDIwood/exec';
+  var MAX_PER_SLOT = 2;
+  var HOURS = ['08:00','09:00','10:00','11:00','12:00','13:00','14:00','15:00','16:00','17:00','18:00'];
+  var DAY_NAMES = ['Poniedziałek','Wtorek','Środa','Czwartek','Piątek','Sobota'];
+  var DAY_SHORT = ['Pn','Wt','Śr','Cz','Pt','So'];
+  var DAY_LOCS = ['Cmentarz','Netto','Netto','Cmentarz','Netto','Cmentarz'];
+  var MONTHS = { jan:0, feb:1, mar:2, apr:3, may:4, jun:5, jul:6, aug:7, sep:8, oct:9, nov:10, dec:11 };
 
-    <script>
-        // Stałe harmonogramu
-        const HOURS = [
-            "08:00", "09:00", "10:00", "11:00", "12:00",
-            "13:00", "14:00", "15:00", "16:00", "17:00", "18:00"
-        ];
-        const DAY_SHORT_NAMES = ["Pon", "Wt", "Śr", "Czw", "Pt", "Sob"];
-        const DAY_FULL_NAMES = ["Poniedziałek", "Wtorek", "Środa", "Czwartek", "Piątek", "Sobota"];
-        const MAX_PER_SLOT = 2;
-        const DEFAULT_ADMIN_PIN = "1234";
+  function $(id) { return document.getElementById(id); }
+  function safeGet(k) { try { return localStorage.getItem(k); } catch (e) { return null; } }
+  function safeSet(k, v) { try { localStorage.setItem(k, v); } catch (e) {} }
+  function pad(n) { return String(n).padStart(2, '0'); }
+  function formatIso(d) { return d.getFullYear() + '-' + pad(d.getMonth() + 1) + '-' + pad(d.getDate()); }
+  function formatShort(d) { return pad(d.getDate()) + '.' + pad(d.getMonth() + 1); }
+  function todayIso() { return formatIso(new Date()); }
+  function isMobile() { return window.matchMedia('(max-width: 759px)').matches; }
 
-        const DEFAULT_CONFIG = {
-            title: "Grafik rezerwacji",
-            subtitle: "1. Dotknij wolnego pola. 2. Wpisz imię i nazwisko (najpierw imię, potem nazwisko). 3. Kliknij „Rezerwuję”. Na godzinę mogą zapisać się maks. 2 osoby.",
-            locations: ["Cmentarz", "Netto", "Netto", "Cmentarz", "Netto", "Cmentarz"],
-            adminPin: DEFAULT_ADMIN_PIN,
-            adminEmails: "",
-            webhookUrl: ""
-        };
+  var confirmToastEl = $('confirmToast');
+  var confirmSlotTextEl = $('confirmSlotText');
+  var toastTimer = null;
 
-        const rawAppId = typeof __app_id !== "undefined" && __app_id ? String(__app_id) : "grafik-rezerwacji-v1";
-        const LOCAL_BOOKINGS_KEY = `grafik_bookings_${rawAppId}`;
-        const LOCAL_CONFIG_KEY = `grafik_config_${rawAppId}`;
-        const LOCAL_NOTIFS_KEY = `grafik_notifs_${rawAppId}`;
-        const USER_NAME_STORAGE_KEY = "grafik_saved_fullname_v4";
-        const ADMIN_SESSION_KEY = `grafik_admin_auth_${rawAppId}`;
+  function formatSlotLabel(slot) {
+    if (!slot) return '';
+    var parts = String(slot.date || '').split('-');
+    var shortDate = parts.length === 3 ? (parts[2] + '.' + parts[1]) : slot.date;
+    var dayName = '';
+    if (parts.length === 3) {
+      var d = new Date(parseInt(parts[0], 10), parseInt(parts[1], 10) - 1, parseInt(parts[2], 10));
+      if (!isNaN(d.getTime())) {
+        var idx = d.getDay() === 0 ? 6 : d.getDay() - 1;
+        dayName = DAY_NAMES[idx] || '';
+      }
+    }
+    var loc = slot.location ? ' (' + slot.location + ')' : '';
+    return (dayName ? dayName + ' ' : '') + shortDate + ' • ' + slot.hour + loc;
+  }
 
-        // Stan aplikacji
-        let appConfig = {
-            title: DEFAULT_CONFIG.title,
-            subtitle: DEFAULT_CONFIG.subtitle,
-            locations: [...DEFAULT_CONFIG.locations],
-            adminPin: DEFAULT_ADMIN_PIN,
-            adminEmails: "",
-            webhookUrl: ""
-        };
-        let isAdminAuthenticated = false;
-        let currentMonday = getMondayOfWeek(new Date());
-        const initialMondayStr = formatDateISO(currentMonday);
-        let activeMainView = "grid";
-        let activeAdminTab = "entries";
-        let bookings = [];
-        let adminNotifications = [];
-        let seenNotificationIds = new Set();
-        let initialNotificationsSnapshotLoaded = false;
-        let browserNotificationsEnabled = false;
-        let pendingClearNotifications = false;
-        let selectedSlots = new Set();
-        let activeModalSlot = null;
-        let editingBookingId = null;
-        let pendingDeleteId = null;
-        let pendingClearWeek = false;
-        let reserveSuccessTimer = null;
-        let isReserveSuccessFlashing = false;
-        let isSubmitting = false;
+  function showConfirmToast(slot) {
+    if (!confirmToastEl) return;
+    if (confirmSlotTextEl) confirmSlotTextEl.textContent = formatSlotLabel(slot);
+    confirmToastEl.classList.remove('show');
+    void confirmToastEl.offsetWidth;
+    confirmToastEl.classList.add('show');
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(function () {
+      confirmToastEl.classList.remove('show');
+    }, 1000);
+  }
 
-        // Stan opcjonalnej bazy Firebase w tle
-        let db = null;
-        let fsMod = null;
-        let isFirebaseOnline = false;
-        let bookingsColPath = null;
-        let configDocPath = null;
-        let notificationsColPath = null;
+  function isPastSlot(iso, hour) {
+    var parts = String(hour || '').split(':');
+    if (parts.length < 2) return false;
+    var slotDate = new Date(iso + 'T' + pad(parts[0]) + ':' + pad(parts[1]) + ':00');
+    if (isNaN(slotDate.getTime())) return false;
+    return slotDate.getTime() < Date.now();
+  }
 
-        /**
-         * Automatyczna normalizacja imienia i nazwiska:
-         * - Zamienia kolejność przy przecinku ("Nazwisko, Imię" -> "Imię Nazwisko")
-         * - Ustawia wielkie pierwsze litery każdego słowa/członu (także po '-' oraz '\'')
-         */
-        function normalizeFullName(rawInput) {
-            if (!rawInput || typeof rawInput !== "string") return "";
-            let cleaned = rawInput.replace(/\s+/g, " ").trim();
-            if (!cleaned) return "";
+  function getMonday(date) {
+    var d = new Date(date.getFullYear(), date.getMonth(), date.getDate());
+    var day = d.getDay();
+    d.setDate(d.getDate() + (day === 0 ? -6 : 1 - day));
+    return d;
+  }
 
-            if (cleaned.includes(",")) {
-                const parts = cleaned.split(",");
-                const afterComma = parts.slice(1).join(" ").trim();
-                const beforeComma = (parts[0] || "").trim();
-                if (afterComma && beforeComma) {
-                    cleaned = `${afterComma} ${beforeComma}`;
-                } else {
-                    cleaned = cleaned.replace(/,/g, " ").replace(/\s+/g, " ").trim();
-                }
-            }
+  function normalizeHour(val) {
+    var s = String(val || '').trim();
+    var m = s.match(/^(\d{1,2})[:.](\d{2})/);
+    if (m) return pad(m[1]) + ':' + m[2];
+    if (/^\d{4}-\d{2}-\d{2}T/.test(s)) {
+      var d = new Date(s);
+      if (!isNaN(d.getTime())) {
+        var mins = Math.round((d.getHours() * 60 + d.getMinutes()) / 60) * 60;
+        return pad(Math.floor(mins / 60) % 24) + ':00';
+      }
+    }
+    m = s.match(/(\d{1,2}):(\d{2})/);
+    return m ? pad(m[1]) + ':' + m[2] : s;
+  }
 
-            const capitalizeSegment = (segment) => {
-                if (!segment) return "";
-                const lower = segment.toLocaleLowerCase("pl-PL");
-                return lower.charAt(0).toLocaleUpperCase("pl-PL") + lower.slice(1);
-            };
+  function normalizeDate(val, createdAt) {
+    var s = String(val || '').trim();
+    if (!s) return '';
+    if (/^\d{4}-\d{2}-\d{2}$/.test(s)) return s;
+    if (/^\d{4}-\d{2}-\d{2}T/.test(s)) {
+      var d = new Date(s);
+      return isNaN(d.getTime()) ? s.slice(0, 10) : formatIso(d);
+    }
+    var dm = s.match(/^(\d{1,2})\.(\d{1,2})\.(\d{4})/);
+    if (dm) return dm[3] + '-' + pad(dm[2]) + '-' + pad(dm[1]);
+    var parts = s.replace(/,/g, ' ').split(/\s+/);
+    var monthIdx = null, dayNum = null, year = null;
+    for (var i = 0; i < parts.length; i++) {
+      var p = parts[i], low = p.toLowerCase().slice(0, 3);
+      if (MONTHS[low] !== undefined && monthIdx === null) monthIdx = MONTHS[low];
+      else if (/^\d{4}$/.test(p)) year = parseInt(p, 10);
+      else if (/^\d{1,2}$/.test(p) && dayNum === null) dayNum = parseInt(p, 10);
+    }
+    if (monthIdx !== null && dayNum !== null) {
+      if (!year) {
+        var c = createdAt ? new Date(createdAt) : new Date();
+        var ok = !isNaN(c.getTime());
+        var baseY = ok ? c.getFullYear() : new Date().getFullYear();
+        var baseM = ok ? c.getMonth() : new Date().getMonth();
+        year = (baseM >= 10 && monthIdx <= 1) ? baseY + 1 : baseY;
+      }
+      return formatIso(new Date(year, monthIdx, dayNum));
+    }
+    return s;
+  }
 
-            return cleaned
-                .split(" ")
-                .filter(Boolean)
-                .map(word =>
-                    word
-                        .split("-")
-                        .map(hPart =>
-                            hPart
-                                .split("'")
-                                .map(aPart => capitalizeSegment(aPart))
-                                .join("'")
-                        )
-                        .join("-")
-                )
-                .join(" ")
-                .trim();
+  function makeId(date, hour) {
+    return 'b_' + date + '_' + hour.replace(':', '-') + '_' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
+  }
+
+  function normalizeBookingItem(b) {
+    if (!b || typeof b !== 'object') return null;
+    var createdAt = b.createdAt ? String(b.createdAt) : new Date().toISOString();
+    var id = String(b.id || '').trim();
+    if (!id) id = 'id_' + Date.now() + '_' + Math.random().toString(36).slice(2, 7);
+    var m = id.match(/^b_(\d{4}-\d{2}-\d{2})_(\d{2})-(\d{2})_/);
+    var date = m ? m[1] : normalizeDate(b.date, createdAt);
+    var hour = m ? (m[2] + ':' + m[3]) : normalizeHour(b.hour);
+    var name = String(b.name || '').trim();
+    if (!date || !hour || !name) return null;
+    return {
+      id: id,
+      date: date,
+      hour: hour,
+      location: String(b.location || '').trim(),
+      name: name,
+      createdAt: createdAt
+    };
+  }
+
+  function loadLocalBookings() {
+    try {
+      var arr = JSON.parse(safeGet(STORAGE_KEY) || '[]');
+      return Array.isArray(arr) ? arr.map(normalizeBookingItem).filter(Boolean) : [];
+    } catch (e) { return []; }
+  }
+
+  function normalizeName(input) {
+    return String(input || '').trim().replace(/\s+/g, ' ').split(' ').filter(Boolean)
+      .map(function (p) { return p.charAt(0).toLocaleUpperCase('pl-PL') + p.slice(1).toLocaleLowerCase('pl-PL'); }).join(' ');
+  }
+  function nameKey(n) { return String(n || '').trim().replace(/\s+/g, ' ').toLocaleLowerCase('pl-PL'); }
+
+  var currentMonday = getMonday(new Date());
+  var viewMode = 'grid';
+  var selectedSlot = null;
+  var isAdmin = false;
+  var adminPin = '';
+  var busy = false;
+  var syncing = false;
+  var bookings = loadLocalBookings();
+  var sheetsUrl = (safeGet(SHEETS_KEY) || DEFAULT_SHEETS_URL).trim();
+  var syncState = sheetsUrl ? 'Ładowanie...' : 'Tryb lokalny';
+  var saveTimer = null;
+  var dayIdx = 0;
+  var lastMobile = isMobile();
+
+  var weekLabelEl = $('weekLabel'), mainEl = $('mainContainer'), selectedInfoEl = $('selectedInfo');
+  var nameInputEl = $('nameInput'), bookBtnEl = $('bookBtn');
+
+  function saveLocalBookings() { safeSet(STORAGE_KEY, JSON.stringify(bookings)); }
+  function setBookings(list) {
+    if (!Array.isArray(list)) return;
+    bookings = list.map(normalizeBookingItem).filter(Boolean);
+    saveLocalBookings();
+  }
+
+  function getWeekDays() {
+    var arr = [];
+    for (var i = 0; i < 6; i++) {
+      var d = new Date(currentMonday.getFullYear(), currentMonday.getMonth(), currentMonday.getDate() + i);
+      arr.push({ dateObj: d, iso: formatIso(d), short: formatShort(d), name: DAY_NAMES[i], sh: DAY_SHORT[i], location: DAY_LOCS[i] });
+    }
+    return arr;
+  }
+
+  function defaultDayIdx() {
+    var days = getWeekDays(), t = todayIso();
+    for (var i = 0; i < days.length; i++) if (days[i].iso === t) return i;
+    return 0;
+  }
+  dayIdx = defaultDayIdx();
+
+  function getSlotBookings(iso, hour) {
+    var h = normalizeHour(hour);
+    return bookings.filter(function (b) { return b.date === iso && b.hour === h; });
+  }
+
+  function setSync(text, isWarn) {
+    syncState = text;
+    var el = $('syncBadge');
+    if (el) {
+      el.textContent = text;
+      el.classList.toggle('warn', !!isWarn);
+    }
+  }
+
+  async function parseJsonResponse(res) {
+    var txt = await res.text();
+    try { return JSON.parse(txt); } catch (e) { return { ok: false, error: 'niepoprawna odpowiedź serwera' }; }
+  }
+
+  async function api(payload) {
+    var res = await fetch(sheetsUrl, {
+      method: 'POST',
+      headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+      body: JSON.stringify(payload)
+    });
+    return await parseJsonResponse(res);
+  }
+
+  async function syncFromSheets(silent) {
+    if (!sheetsUrl) { setSync('Tryb lokalny', false); return; }
+    if (syncing) return;
+    syncing = true;
+    try {
+      if (!silent) setSync('Ładowanie...', false);
+      var res = await fetch(sheetsUrl, { method: 'GET', cache: 'no-store' });
+      var data = await parseJsonResponse(res);
+      if (data && data.ok && Array.isArray(data.bookings)) {
+        setBookings(data.bookings);
+        render();
+        setSync('Połączono', false);
+      } else {
+        setSync('Błąd arkusza', true);
+      }
+    } catch (e) {
+      setSync('Brak połączenia', true);
+    } finally {
+      syncing = false;
+    }
+  }
+
+  async function deleteBooking(id) {
+    var backup = bookings.slice();
+    bookings = bookings.filter(function (b) { return b.id !== id; });
+    saveLocalBookings();
+    render();
+    if (!sheetsUrl) return;
+    try {
+      setSync('Usuwanie...', false);
+      var data = await api({ action: 'delete', id: id, pin: adminPin });
+      if (data && data.ok) {
+        if (Array.isArray(data.bookings)) setBookings(data.bookings);
+        render();
+        setSync('Połączono', false);
+      } else {
+        bookings = backup;
+        saveLocalBookings();
+        if (data && data.error === 'unauthorized') { isAdmin = false; adminPin = ''; }
+        render();
+        setSync('Błąd usuwania', true);
+        alert('Nie usunięto: ' + ((data && data.error) || 'błąd serwera'));
+      }
+    } catch (e) {
+      bookings = backup;
+      saveLocalBookings();
+      render();
+      setSync('Brak połączenia', true);
+      alert('Brak połączenia – wpis NIE został usunięty.');
+    }
+  }
+
+  function renderSelectedInfo() {
+    selectedInfoEl.innerHTML = '';
+    var left = document.createElement('span');
+    if (!selectedSlot) {
+      left.className = 'muted';
+      left.textContent = 'Dotknij wolną godzinę i wpisz swoje Imię i Nazwisko';
+    } else if (isPastSlot(selectedSlot.date, selectedSlot.hour) && !isAdmin) {
+      left.className = 'warn';
+      left.textContent = 'Ten termin już minął — nie można się zapisać';
+    } else {
+      var day = getWeekDays().find(function (d) { return d.iso === selectedSlot.date; });
+      left.textContent = 'Wybrano: ' + (day ? day.name + ' ' + day.short : selectedSlot.date) + ' • ' + selectedSlot.hour + ' (' + selectedSlot.location + ')';
+    }
+    var right = document.createElement('span');
+    right.className = 'muted';
+    right.id = 'syncBadge';
+    right.textContent = syncState;
+    selectedInfoEl.appendChild(left);
+    selectedInfoEl.appendChild(right);
+
+    var canBook = !!(selectedSlot && (!isPastSlot(selectedSlot.date, selectedSlot.hour) || isAdmin));
+    bookBtnEl.disabled = busy || !canBook;
+  }
+
+  function selectSlot(date, hour, location) {
+    if (isPastSlot(date, hour) && !isAdmin) {
+      selectedSlot = null;
+      render();
+      return;
+    }
+    selectedSlot = { date: date, hour: hour, location: location };
+    render();
+    if (!isMobile()) nameInputEl.focus();
+  }
+
+  function buildEntry(item) {
+    var entry = document.createElement('div');
+    entry.className = 'entry';
+    var span = document.createElement('span');
+    span.textContent = item.name;
+    entry.appendChild(span);
+    if (isAdmin) {
+      var del = document.createElement('button');
+      del.type = 'button';
+      del.className = 'del-x';
+      del.textContent = '×';
+      del.setAttribute('aria-label', 'Usuń wpis: ' + item.name);
+      del.addEventListener('click', function (ev) { ev.stopPropagation(); ev.preventDefault(); deleteBooking(item.id); });
+      entry.appendChild(del);
+    }
+    return entry;
+  }
+
+  function locBadge(loc) {
+    return '<span class="loc-badge ' + (loc === 'Cmentarz' ? 'loc-cmentarz' : 'loc-netto') + '">' + loc + '</span>';
+  }
+
+  function renderGrid(days) {
+    var table = document.createElement('table');
+    table.className = 'schedule';
+    var thead = document.createElement('thead');
+    var trHead = document.createElement('tr');
+    var thCorner = document.createElement('th');
+    thCorner.className = 'corner';
+    thCorner.textContent = 'Godz.';
+    trHead.appendChild(thCorner);
+    days.forEach(function (d) {
+      var th = document.createElement('th');
+      var isToday = d.iso === todayIso();
+      var isPastDay = d.iso < todayIso();
+      if (isToday) th.className = 'today';
+      else if (isPastDay) th.className = 'past';
+      th.innerHTML = '<div class="day-name">' + d.name + '</div><div class="day-date">' + d.short + (isToday ? '<span class="today-tag">DZIŚ</span>' : '') + '</div>' + locBadge(d.location);
+      trHead.appendChild(th);
+    });
+    thead.appendChild(trHead);
+    table.appendChild(thead);
+
+    var tbody = document.createElement('tbody');
+    HOURS.forEach(function (hour) {
+      var tr = document.createElement('tr');
+      var tdTime = document.createElement('td');
+      tdTime.className = 'time-col';
+      tdTime.textContent = hour;
+      tr.appendChild(tdTime);
+      days.forEach(function (d) {
+        var list = getSlotBookings(d.iso, hour);
+        var isFull = list.length >= MAX_PER_SLOT;
+        var isPast = isPastSlot(d.iso, hour);
+        var isSel = selectedSlot && selectedSlot.date === d.iso && selectedSlot.hour === hour && (!isPast || isAdmin);
+        var blocked = (isFull || isPast) && !isAdmin;
+        var td = document.createElement('td');
+        td.className = 'slot-cell' + (isPast ? ' past' : '') + (isFull ? ' full' : '') + (isSel ? ' selected' : '') + (d.iso === todayIso() ? ' today' : '') + (isAdmin ? ' admin-view' : '');
+        td.setAttribute('role', 'button');
+        td.setAttribute('aria-label', d.name + ' ' + d.short + ' ' + hour + (isPast ? ', minione' : isFull ? ', pełne' : ', wolne miejsca: ' + (MAX_PER_SLOT - list.length)));
+        if (!blocked) td.tabIndex = 0;
+        var inner = document.createElement('div');
+        inner.className = 'slot-inner';
+        list.forEach(function (item) { inner.appendChild(buildEntry(item)); });
+        if (isPast && !list.length) {
+          var pastLbl = document.createElement('div');
+          pastLbl.className = 'slot-past-label';
+          pastLbl.textContent = 'Minione';
+          inner.appendChild(pastLbl);
+        } else if (!isFull && !isPast) {
+          var free = document.createElement('div');
+          free.className = 'slot-free';
+          free.textContent = 'Wolne: ' + (MAX_PER_SLOT - list.length);
+          inner.appendChild(free);
         }
-
-        function getMondayOfWeek(dateInput) {
-            const d = new Date(dateInput.getFullYear(), dateInput.getMonth(), dateInput.getDate());
-            const day = d.getDay();
-            const diff = day === 0 ? -6 : 1 - day;
-            d.setDate(d.getDate() + diff);
-            d.setHours(0, 0, 0, 0);
-            return d;
-        }
-
-        function addDays(dateInput, daysToAdd) {
-            const d = new Date(dateInput.getFullYear(), dateInput.getMonth(), dateInput.getDate() + daysToAdd);
-            d.setHours(0, 0, 0, 0);
-            return d;
-        }
-
-        function formatDateISO(dateObj) {
-            const y = dateObj.getFullYear();
-            const m = String(dateObj.getMonth() + 1).padStart(2, "0");
-            const d = String(dateObj.getDate()).padStart(2, "0");
-            return `${y}-${m}-${d}`;
-        }
-
-        function formatDayMonth(dateObj) {
-            const d = String(dateObj.getDate()).padStart(2, "0");
-            const m = String(dateObj.getMonth() + 1).padStart(2, "0");
-            return `${d}.${m}`;
-        }
-
-        function formatFullDatePL(dateObj) {
-            const d = String(dateObj.getDate()).padStart(2, "0");
-            const m = String(dateObj.getMonth() + 1).padStart(2, "0");
-            const y = dateObj.getFullYear();
-            return `${d}.${m}.${y}`;
-        }
-
-        function getWeekDays(mondayDate) {
-            return Array.from({ length: 6 }, (_, idx) => {
-                const dateObj = addDays(mondayDate, idx);
-                return {
-                    index: idx,
-                    dateObj,
-                    dateISO: formatDateISO(dateObj),
-                    shortName: DAY_SHORT_NAMES[idx],
-                    fullName: DAY_FULL_NAMES[idx],
-                    dayMonth: formatDayMonth(dateObj),
-                    fullDateStr: formatFullDatePL(dateObj),
-                    location: (appConfig.locations[idx] || "").trim()
-                };
-            });
-        }
-
-        function getDayInfoFromISO(dateISO) {
-            const parts = String(dateISO || "").split("-").map(Number);
-            if (parts.length !== 3 || parts.some(isNaN)) {
-                return getWeekDays(currentMonday)[0];
-            }
-            const [y, m, d] = parts;
-            const dateObj = new Date(y, m - 1, d);
-            const monday = getMondayOfWeek(dateObj);
-            const diffDays = Math.round((dateObj - monday) / (1000 * 60 * 60 * 24));
-            const idx = Math.max(0, Math.min(5, diffDays));
-            return {
-                index: idx,
-                dateObj,
-                dateISO,
-                shortName: DAY_SHORT_NAMES[idx],
-                fullName: DAY_FULL_NAMES[idx],
-                dayMonth: formatDayMonth(dateObj),
-                fullDateStr: formatFullDatePL(dateObj),
-                location: (appConfig.locations[idx] || "").trim()
-            };
-        }
-
-        function escapeHtml(text) {
-            const div = document.createElement("div");
-            div.textContent = text == null ? "" : String(text);
-            return div.innerHTML;
-        }
-
-        function loadFromLocalStorage() {
-            try {
-                const rawCfg = localStorage.getItem(LOCAL_CONFIG_KEY);
-                if (rawCfg) {
-                    const p = JSON.parse(rawCfg);
-                    if (p && typeof p === "object") {
-                        appConfig = {
-                            title: (p.title || DEFAULT_CONFIG.title).trim(),
-                            subtitle: typeof p.subtitle === "string" ? p.subtitle : DEFAULT_CONFIG.subtitle,
-                            locations: Array.isArray(p.locations) && p.locations.length === 6
-                                ? p.locations.map(v => String(v || "").trim())
-                                : [...DEFAULT_CONFIG.locations],
-                            adminPin: p.adminPin && String(p.adminPin).trim().length >= 4
-                                ? String(p.adminPin).trim()
-                                : DEFAULT_ADMIN_PIN,
-                            adminEmails: typeof p.adminEmails === "string" ? p.adminEmails.trim() : "",
-                            webhookUrl: typeof p.webhookUrl === "string" ? p.webhookUrl.trim() : ""
-                        };
-                    }
-                }
-            } catch (e) {}
-
-            try {
-                const rawBookings = localStorage.getItem(LOCAL_BOOKINGS_KEY);
-                if (rawBookings) {
-                    const p = JSON.parse(rawBookings);
-                    if (Array.isArray(p)) bookings = p;
-                }
-            } catch (e) {}
-
-            try {
-                const rawNotifs = localStorage.getItem(LOCAL_NOTIFS_KEY);
-                if (rawNotifs) {
-                    const p = JSON.parse(rawNotifs);
-                    if (Array.isArray(p)) adminNotifications = p;
-                }
-            } catch (e) {}
-        }
-
-        function saveBookingsLocal() {
-            try { localStorage.setItem(LOCAL_BOOKINGS_KEY, JSON.stringify(bookings)); } catch (e) {}
-        }
-
-        function saveConfigLocal() {
-            try { localStorage.setItem(LOCAL_CONFIG_KEY, JSON.stringify(appConfig)); } catch (e) {}
-        }
-
-        function saveNotifsLocal() {
-            try { localStorage.setItem(LOCAL_NOTIFS_KEY, JSON.stringify(adminNotifications)); } catch (e) {}
-        }
-
-        function setConnectionStatus(mode) {
-            const badge = document.getElementById("connection-badge");
-            const textEl = document.getElementById("connection-badge-text");
-            if (!badge || !textEl) return;
-            if (mode === "online") {
-                badge.className = "badge badge-online";
-                textEl.textContent = "Online";
-            } else {
-                badge.className = "badge";
-                textEl.textContent = "Gotowy (lokalnie)";
-            }
-        }
-
-        function applyConfigToUI() {
-            const titleEl = document.getElementById("app-main-title");
-            const subEl = document.getElementById("app-main-subtitle");
-            if (titleEl) titleEl.textContent = appConfig.title;
-            if (subEl) subEl.textContent = appConfig.subtitle;
-
-            const summaryEl = document.getElementById("legend-locations-summary");
-            if (summaryEl) {
-                const grouped = {};
-                appConfig.locations.forEach((loc, idx) => {
-                    const clean = (loc || "").trim();
-                    if (!clean) return;
-                    if (!grouped[clean]) grouped[clean] = [];
-                    grouped[clean].push(DAY_SHORT_NAMES[idx]);
-                });
-                summaryEl.innerHTML = Object.entries(grouped).map(([locName, daysArr]) =>
-                    `<span style="padding:1px 6px; border-radius:6px; background:#182028; border:1px solid #263241; color:#cbd5e1;"><strong style="color:#ffffff;">${escapeHtml(locName)}:</strong> ${daysArr.join(", ")}</span>`
-                ).join("");
-            }
-        }
-
-        function updateRoleUI() {
-            const banner = document.getElementById("admin-active-banner");
-            const roleBadge = document.getElementById("role-badge");
-            const triggerBtn = document.getElementById("admin-trigger-btn");
-            const iconWrap = document.getElementById("admin-trigger-icon-wrap");
-            const labelEl = document.getElementById("admin-trigger-label");
-
-            if (isAdminAuthenticated) {
-                banner.classList.remove("hidden");
-                roleBadge.className = "badge badge-admin";
-                roleBadge.innerHTML = `<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="#fbbf24" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10"/><path d="m9 12 2 2 4-4"/></svg><span>Administrator</span>`;
-                triggerBtn.className = "btn btn-admin-trigger is-admin";
-                iconWrap.innerHTML = `<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#fbbf24" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10"/><path d="m9 12 2 2 4-4"/></svg>`;
-                labelEl.textContent = "Panel";
-            } else {
-                banner.classList.add("hidden");
-                roleBadge.className = "badge";
-                roleBadge.innerHTML = `<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="#60a5fa" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M19 21v-2a4 4 0 0 0-4-4H9a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg><span>Widok użytkownika</span>`;
-                triggerBtn.className = "btn btn-admin-trigger";
-                iconWrap.innerHTML = `<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#60a5fa" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><rect width="18" height="11" x="3" y="11" rx="2" ry="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>`;
-                labelEl.textContent = "Admin";
-            }
-            updateNotificationBadgesUI();
-        }
-
-        function getLocationBadgeHtml(locationText) {
-            const clean = (locationText || "").trim();
-            if (!clean) return "";
-            const lower = clean.toLowerCase();
-            let extraClass = "";
-            if (lower.includes("cmentarz")) extraClass = " cmentarz";
-            else if (lower.includes("netto")) extraClass = " netto";
-            return `<span class="loc-badge${extraClass}">${escapeHtml(clean)}</span>`;
-        }
-
-        function updateWeekHeaderUI() {
-            const weekDays = getWeekDays(currentMonday);
-            const label = document.getElementById("week-range-label");
-            if (label) {
-                label.textContent = `${weekDays[0].dayMonth} – ${weekDays[5].fullDateStr}`;
-            }
-            const todayBtn = document.getElementById("today-btn");
-            if (todayBtn) {
-                if (formatDateISO(currentMonday) === initialMondayStr) {
-                    todayBtn.classList.add("hidden");
-                } else {
-                    todayBtn.classList.remove("hidden");
-                }
-            }
-        }
-
-        function getSlotBookings(dateISO, hour) {
-            return bookings
-                .filter(b => b.date === dateISO && b.hour === hour)
-                .sort((a, b) => (a.createdAt || 0) - (b.createdAt || 0));
-        }
-
-        function renderActiveView() {
-            updateWeekHeaderUI();
-            if (activeMainView === "grid") {
-                renderCalendarTable();
-            } else {
-                renderWeeklyOverview();
-            }
-            if (!document.getElementById("slot-modal").classList.contains("hidden") && activeModalSlot) {
-                renderSlotModalContent();
-            }
-            if (!document.getElementById("admin-modal").classList.contains("hidden")) {
-                renderAdminEntriesList();
-                renderAdminNotificationsList();
-            }
-        }
-
-        function renderCalendarTable() {
-            const thead = document.getElementById("calendar-table-head");
-            const tbody = document.getElementById("calendar-table-body");
-            if (!thead || !tbody) return;
-
-            const weekDays = getWeekDays(currentMonday);
-            const todayISO = formatDateISO(new Date());
-
-            let headHtml = `<tr><th class="sticky-corner">Godz.</th>`;
-            weekDays.forEach(day => {
-                const isToday = day.dateISO === todayISO;
-                headHtml += `
-                    <th>
-                        <div class="day-header-title${isToday ? " is-today" : ""}">
-                            <span>${day.shortName} ${day.dayMonth}</span>
-                            ${isToday ? '<span class="today-dot"></span>' : ""}
-                        </div>
-                        <div>${getLocationBadgeHtml(day.location)}</div>
-                    </th>
-                `;
-            });
-            headHtml += `</tr>`;
-            thead.innerHTML = headHtml;
-
-            let bodyHtml = "";
-            HOURS.forEach(hour => {
-                bodyHtml += `<tr><td class="sticky-hour">${hour}</td>`;
-                weekDays.forEach(day => {
-                    const slotKey = `${day.dateISO}|${hour}`;
-                    const slotBookings = getSlotBookings(day.dateISO, hour);
-                    const isSelected = selectedSlots.has(slotKey);
-                    const isToday = day.dateISO === todayISO;
-                    bodyHtml += renderTableCellHtml(day.dateISO, hour, slotBookings, isSelected, isToday);
-                });
-                bodyHtml += `</tr>`;
-            });
-            tbody.innerHTML = bodyHtml;
-        }
-
-        function renderTableCellHtml(dateISO, hour, slotBookings, isSelected, isToday) {
-            const count = slotBookings.length;
-            const tdClass = `slot-cell${isToday ? " today-col" : ""}`;
-
-            if (count === 0) {
-                return `
-                    <td class="${tdClass}">
-                        <button
-                            type="button"
-                            onclick="toggleSlotSelection('${dateISO}', '${hour}')"
-                            class="slot-free-btn${isSelected ? " selected" : ""}"
-                        >
-                            ${isSelected
-                                ? `<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="#93c5fd" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6 9 17l-5-5"/></svg><span style="font-size:11px; font-weight:800;">Wybrano</span>`
-                                : `<span style="font-size:11px; font-weight:700;">+ Wolne</span><span class="slot-tag slot-tag-free">(0/2)</span>`
-                            }
-                        </button>
-                    </td>
-                `;
-            }
-
-            if (count === 1) {
-                const p1 = escapeHtml(slotBookings[0].name);
-                return `
-                    <td class="${tdClass}">
-                        <div class="slot-partial-box${isSelected ? " selected" : ""}">
-                            <div style="display:flex; align-items:flex-start; justify-content:space-between; gap:4px;">
-                                <span class="person-name-text">${p1}</span>
-                                <span class="slot-tag slot-tag-partial">1/2</span>
-                            </div>
-                            <div class="slot-partial-footer">
-                                <button
-                                    type="button"
-                                    onclick="toggleSlotSelection('${dateISO}', '${hour}')"
-                                    class="slot-mini-btn slot-add-btn${isSelected ? " is-selected" : ""}"
-                                >
-                                    ${isSelected ? "✓ Wybrano" : "+ Dopisz się"}
-                                </button>
-                                <button
-                                    type="button"
-                                    onclick="openSlotModal('${dateISO}', '${hour}')"
-                                    class="slot-mini-btn slot-details-btn"
-                                >
-                                    Szczegóły
-                                </button>
-                            </div>
-                        </div>
-                    </td>
-                `;
-            }
-
-            const p1 = escapeHtml(slotBookings[0].name);
-            const p2 = escapeHtml(slotBookings[1].name);
-            return `
-                <td class="${tdClass}">
-                    <button
-                        type="button"
-                        onclick="openSlotModal('${dateISO}', '${hour}')"
-                        class="slot-full-btn"
-                    >
-                        <div style="display:flex; align-items:flex-start; justify-content:space-between; gap:4px; width:100%;">
-                            <span class="person-name-text">${p1}</span>
-                            <span class="slot-tag slot-tag-full">2/2</span>
-                        </div>
-                        <span class="person-name-text" style="padding-top:2px; border-top:1px solid rgba(16,185,129,0.22); width:100%;">${p2}</span>
-                    </button>
-                </td>
-            `;
-        }
-
-        function renderWeeklyOverview() {
-            const container = document.getElementById("overview-days-grid");
-            if (!container) return;
-
-            const weekDays = getWeekDays(currentMonday);
-            const todayISO = formatDateISO(new Date());
-
-            container.innerHTML = weekDays.map(day => {
-                const isToday = day.dateISO === todayISO;
-                let totalInDay = 0;
-
-                const slotsHtml = HOURS.map(hour => {
-                    const list = getSlotBookings(day.dateISO, hour);
-                    totalInDay += list.length;
-
-                    if (list.length === 0) {
-                        return `
-                            <div class="ov-slot-empty">
-                                <span style="font-weight:800; color:#94a3b8;">${hour}</span>
-                                <span style="color:#64748b; flex:1;">Wolne (0/2)</span>
-                                <button type="button" onclick="quickPickFromOverview('${day.dateISO}', '${hour}')" class="btn" style="padding:2px 7px; font-size:10px; background:rgba(59,130,246,0.18); color:#93c5fd;">Wybierz</button>
-                            </div>
-                        `;
-                    }
-
-                    if (list.length === 1) {
-                        return `
-                            <div class="ov-slot-partial">
-                                <div style="display:flex; justify-content:space-between; align-items:center; gap:6px;">
-                                    <strong style="color:#fcd34d;">${hour}</strong>
-                                    <span class="slot-tag slot-tag-partial">1/2 – brakuje 1</span>
-                                </div>
-                                <div class="person-name-text" style="margin-top:3px;">${escapeHtml(list[0].name)}</div>
-                                <div style="display:flex; justify-content:space-between; align-items:center; gap:6px; margin-top:4px;">
-                                    <button type="button" onclick="quickPickFromOverview('${day.dateISO}', '${hour}')" class="btn" style="padding:2px 7px; font-size:10px; background:rgba(16,185,129,0.2); color:#6ee7b7;">+ Dopisz do pary</button>
-                                    <button type="button" onclick="openSlotModal('${day.dateISO}', '${hour}')" class="slot-mini-btn slot-details-btn">Szczegóły</button>
-                                </div>
-                            </div>
-                        `;
-                    }
-
-                    return `
-                        <div class="ov-slot-full">
-                            <div style="display:flex; justify-content:space-between; align-items:center; gap:6px;">
-                                <strong style="color:#6ee7b7;">${hour}</strong>
-                                <span class="slot-tag slot-tag-full">Para 2/2</span>
-                            </div>
-                            <div class="person-name-text" style="margin-top:3px;">1. ${escapeHtml(list[0].name)}</div>
-                            <div class="person-name-text">2. ${escapeHtml(list[1].name)}</div>
-                            <div style="text-align:right; margin-top:2px;">
-                                <button type="button" onclick="openSlotModal('${day.dateISO}', '${hour}')" class="slot-mini-btn slot-details-btn">Szczegóły</button>
-                            </div>
-                        </div>
-                    `;
-                }).join("");
-
-                return `
-                    <div class="overview-day-card${isToday ? " is-today" : ""}">
-                        <div class="overview-day-head">
-                            <div>
-                                <div style="display:flex; align-items:baseline; gap:6px;">
-                                    <strong style="font-size:13px; color:#ffffff;">${day.fullName}</strong>
-                                    <span style="font-size:11px; color:#94a3b8;">${day.dayMonth}</span>
-                                </div>
-                                <div>${getLocationBadgeHtml(day.location)}</div>
-                            </div>
-                            <span class="badge" style="padding:2px 7px; font-size:10px;">${totalInDay}/22</span>
-                        </div>
-                        <div class="overview-slots-stack">${slotsHtml}</div>
-                    </div>
-                `;
-            }).join("");
-        }
-
-        window.switchMainView = function(viewName) {
-            activeMainView = viewName;
-            const gridSec = document.getElementById("view-grid-section");
-            const overviewSec = document.getElementById("view-overview-section");
-            const bottomBar = document.getElementById("bottom-quick-bar");
-            const btnGrid = document.getElementById("view-btn-grid");
-            const btnOverview = document.getElementById("view-btn-overview");
-
-            if (viewName === "grid") {
-                gridSec.classList.remove("hidden");
-                bottomBar.classList.remove("hidden");
-                overviewSec.classList.add("hidden");
-                btnGrid.classList.add("active");
-                btnOverview.classList.remove("active");
-            } else {
-                gridSec.classList.add("hidden");
-                bottomBar.classList.add("hidden");
-                overviewSec.classList.remove("hidden");
-                btnOverview.classList.add("active");
-                btnGrid.classList.remove("active");
-            }
-            renderActiveView();
-        };
-
-        window.quickPickFromOverview = function(dateISO, hour) {
-            selectedSlots.add(`${dateISO}|${hour}`);
-            updateBottomBarState();
-            switchMainView("grid");
-            const inp = document.getElementById("user-fullname-input");
-            if (inp) inp.focus();
-            showToast("Wybrano termin. Wpisz Imię i Nazwisko i kliknij Rezerwuję.", "info");
-        };
-
-        window.copyWeeklyOverviewText = function() {
-            const weekDays = getWeekDays(currentMonday);
-            const lines = [`${appConfig.title.toUpperCase()} (${weekDays[0].dayMonth} – ${weekDays[5].fullDateStr})`, ""];
-            weekDays.forEach(day => {
-                const locPart = day.location ? ` [${day.location}]` : "";
-                lines.push(`=== ${day.fullName.toUpperCase()} ${day.dayMonth}${locPart} ===`);
-                let anyInDay = false;
-                HOURS.forEach(hour => {
-                    const list = getSlotBookings(day.dateISO, hour);
-                    if (list.length > 0) {
-                        anyInDay = true;
-                        const names = list.map(b => b.name).join(" + ");
-                        const note = list.length === 1 ? " (wolne 1 miejsce)" : "";
-                        lines.push(`${hour} – ${names}${note}`);
-                    }
-                });
-                if (!anyInDay) lines.push("Brak zapisów");
-                lines.push("");
-            });
-            const ta = document.createElement("textarea");
-            ta.value = lines.join("\n").trim();
-            ta.style.position = "fixed";
-            ta.style.opacity = "0";
-            document.body.appendChild(ta);
-            ta.select();
-            try {
-                document.execCommand("copy");
-                showToast("Skopiowano rozpiskę tygodnia.", "success");
-            } catch (e) {
-                showToast("Nie udało się skopiować.", "error");
-            }
-            document.body.removeChild(ta);
-        };
-
-        window.changeWeek = function(offsetWeeks) {
-            currentMonday = addDays(currentMonday, offsetWeeks * 7);
-            renderActiveView();
-        };
-
-        window.goToCurrentWeek = function() {
-            currentMonday = getMondayOfWeek(new Date());
-            renderActiveView();
-        };
-
-        window.toggleSlotSelection = function(dateISO, hour) {
-            const key = `${dateISO}|${hour}`;
-            if (selectedSlots.has(key)) {
-                selectedSlots.delete(key);
-            } else {
-                if (getSlotBookings(dateISO, hour).length >= MAX_PER_SLOT) {
-                    showToast("Ten termin osiągnął limit 2 osób.", "error");
-                    return;
-                }
-                selectedSlots.add(key);
-            }
-            updateBottomBarState();
-            renderCalendarTable();
-        };
-
-        window.clearSelections = function() {
-            selectedSlots.clear();
-            updateBottomBarState();
-            renderCalendarTable();
-        };
-
-        // Zielone podświetlenie przycisku "Rezerwuję" na dokładnie 2 sekundy (2000 ms)
-        function triggerReserveSuccessGlow() {
-            const btn = document.getElementById("reserve-submit-btn");
-            const label = document.getElementById("reserve-btn-text");
-            if (!btn || !label) return;
-
-            if (reserveSuccessTimer) clearTimeout(reserveSuccessTimer);
-            isReserveSuccessFlashing = true;
-            btn.classList.add("reserve-success-glow");
-            label.textContent = "Zapisano!";
-
-            reserveSuccessTimer = setTimeout(() => {
-                isReserveSuccessFlashing = false;
-                reserveSuccessTimer = null;
-                btn.classList.remove("reserve-success-glow");
-                updateBottomBarState();
-            }, 2000);
-        }
-
-        function updateBottomBarState() {
-            const count = selectedSlots.size;
-            const summaryBar = document.getElementById("selected-summary-bar");
-            const chipsList = document.getElementById("selected-chips-list");
-            const btn = document.getElementById("reserve-submit-btn");
-            const label = document.getElementById("reserve-btn-text");
-
-            if (count > 0) {
-                summaryBar.classList.remove("hidden");
-                btn.classList.add("has-selection");
-                if (!isReserveSuccessFlashing) {
-                    label.textContent = `Rezerwuję (${count})`;
-                }
-                const sorted = Array.from(selectedSlots).sort();
-                chipsList.innerHTML = sorted.map(key => {
-                    const [dateISO, hour] = key.split("|");
-                    const info = getDayInfoFromISO(dateISO);
-                    const locSpan = info.location ? `<span style="color:#93c5fd; font-weight:700;">(${escapeHtml(info.location)})</span>` : "";
-                    return `
-                        <span class="selected-chip">
-                            <strong style="color:#ffffff;">${info.shortName} ${info.dayMonth}</strong>
-                            <span>• ${hour}</span>
-                            ${locSpan}
-                            <button type="button" onclick="toggleSlotSelection('${dateISO}', '${hour}')" style="background:none; border:none; color:#94a3b8; font-weight:800; cursor:pointer; padding:0 2px;">&times;</button>
-                        </span>
-                    `;
-                }).join("");
-            } else {
-                summaryBar.classList.add("hidden");
-                chipsList.innerHTML = "";
-                btn.classList.remove("has-selection");
-                if (!isReserveSuccessFlashing) {
-                    label.textContent = "Rezerwuję";
-                }
-            }
-        }
-
-        async function bookPersonIntoSlotAtomic(dateISO, hour, formattedName, orderOffset = 0) {
-            const cleanName = normalizeFullName(formattedName);
-            if (!cleanName) return "invalid";
-
-            const dayInfo = getDayInfoFromISO(dateISO);
-            const nowTs = Date.now() + orderOffset;
-
-            if (isFirebaseOnline && db && fsMod && bookingsColPath) {
-                const slotDocId = `${dateISO}_${hour.replace(":", "-")}`;
-                const slotDocRef = fsMod.doc(db, bookingsColPath, slotDocId);
-
-                const outcome = await fsMod.runTransaction(db, async (transaction) => {
-                    const snap = await transaction.get(slotDocRef);
-                    const data = snap.exists() ? snap.data() : {};
-                    const existingEntries = Array.isArray(data.entries) ? [...data.entries] : [];
-
-                    if (existingEntries.length >= MAX_PER_SLOT) return "full";
-                    const dup = existingEntries.some(
-                        e => normalizeFullName(e.name).toLowerCase() === cleanName.toLowerCase()
-                    );
-                    if (dup) return "duplicate";
-
-                    existingEntries.push({
-                        id: `${slotDocId}__${nowTs}_${Math.random().toString(36).slice(2, 7)}`,
-                        name: cleanName,
-                        createdAt: nowTs
-                    });
-
-                    transaction.set(slotDocRef, {
-                        date: dateISO,
-                        hour: hour,
-                        location: dayInfo.location,
-                        entries: existingEntries,
-                        updatedAt: nowTs
-                    });
-                    return "ok";
-                });
-
-                if (outcome === "ok") {
-                    await recordNewBookingNotification(cleanName, dateISO, hour, dayInfo.location);
-                }
-                return outcome;
-            } else {
-                loadFromLocalStorage();
-                const inSlot = bookings.filter(b => b.date === dateISO && b.hour === hour);
-                if (inSlot.length >= MAX_PER_SLOT) return "full";
-                const dup = inSlot.some(
-                    b => normalizeFullName(b.name).toLowerCase() === cleanName.toLowerCase()
-                );
-                if (dup) return "duplicate";
-
-                bookings.push({
-                    id: `local_${nowTs}_${Math.random().toString(36).slice(2, 7)}`,
-                    name: cleanName,
-                    date: dateISO,
-                    hour: hour,
-                    location: dayInfo.location,
-                    createdAt: nowTs
-                });
-                saveBookingsLocal();
-                await recordNewBookingNotification(cleanName, dateISO, hour, dayInfo.location);
-                return "ok";
-            }
-        }
-
-        window.handleQuickReserve = async function(event) {
-            event.preventDefault();
-            if (isSubmitting) return;
-
-            const nameInput = document.getElementById("user-fullname-input");
-            const submitBtn = document.getElementById("reserve-submit-btn");
-            const formattedName = normalizeFullName(nameInput.value);
-
-            if (!formattedName || formattedName.length < 2) {
-                showToast("Wpisz swoje imię i nazwisko.", "error");
-                nameInput.focus();
-                return;
-            }
-
-            if (selectedSlots.size === 0) {
-                showToast("Dotknij najpierw wolnego pola w grafiku.", "error");
-                return;
-            }
-
-            nameInput.value = formattedName;
-            try { localStorage.setItem(USER_NAME_STORAGE_KEY, formattedName); } catch (e) {}
-
-            isSubmitting = true;
-            if (submitBtn) submitBtn.disabled = true;
-
-            try {
-                let successCount = 0;
-                let fullCount = 0;
-                let duplicateCount = 0;
-                const keys = Array.from(selectedSlots).sort();
-
-                for (let i = 0; i < keys.length; i++) {
-                    const [dateISO, hour] = keys[i].split("|");
-                    const res = await bookPersonIntoSlotAtomic(dateISO, hour, formattedName, i);
-                    if (res === "ok") successCount++;
-                    else if (res === "full") fullCount++;
-                    else if (res === "duplicate") duplicateCount++;
-                }
-
-                selectedSlots.clear();
-                updateBottomBarState();
-
-                if (!isFirebaseOnline) {
-                    renderActiveView();
-                }
-
-                if (successCount > 0) {
-                    triggerReserveSuccessGlow();
-                    showToast(`Zapisano: ${formattedName} (${successCount} ${successCount === 1 ? "termin" : "terminy"}).`, "success");
-                }
-                if (fullCount > 0) {
-                    showToast(`Brak wolnych miejsc (limit 2/2) w ${fullCount} terminach.`, "error");
-                }
-                if (duplicateCount > 0) {
-                    showToast(`Osoba ${formattedName} jest już zapisana na wybrany termin.`, "info");
-                }
-            } catch (e) {
-                showToast("Wystąpił błąd podczas zapisu. Spróbuj ponownie.", "error");
-            } finally {
-                isSubmitting = false;
-                if (submitBtn) submitBtn.disabled = false;
-                updateBottomBarState();
-            }
-        };
-
-        // Powiadomienia administratora
-        async function recordNewBookingNotification(personName, dateISO, hour, locationName) {
-            const dayInfo = getDayInfoFromISO(dateISO);
-            const cleanLoc = (locationName || dayInfo.location || "").trim();
-            const now = Date.now();
-            const payload = {
-                personName,
-                dateISO,
-                dayName: dayInfo.fullName,
-                fullDateStr: dayInfo.fullDateStr,
-                hour,
-                location: cleanLoc,
-                read: false,
-                createdAt: now
-            };
-
-            if (isFirebaseOnline && db && fsMod && notificationsColPath) {
-                try {
-                    await fsMod.addDoc(fsMod.collection(db, notificationsColPath), payload);
-                } catch (e) {}
-            } else {
-                const localNotif = {
-                    id: `notif_${now}_${Math.random().toString(36).slice(2, 7)}`,
-                    ...payload
-                };
-                adminNotifications.unshift(localNotif);
-                if (adminNotifications.length > 100) adminNotifications = adminNotifications.slice(0, 100);
-                saveNotifsLocal();
-                updateNotificationBadgesUI();
-                triggerBrowserNotificationIfAllowed(localNotif);
-            }
-
-            if (appConfig.webhookUrl) {
-                try {
-                    fetch(appConfig.webhookUrl, {
-                        method: "POST",
-                        headers: { "Content-Type": "application/json" },
-                        body: JSON.stringify({
-                            event: "new_booking",
-                            ...payload,
-                            message: `Nowy wpis: ${personName} – ${dayInfo.fullName} ${dayInfo.fullDateStr}, godz. ${hour}${cleanLoc ? ` (${cleanLoc})` : ""}`
-                        })
-                    }).catch(() => {});
-                } catch (e) {}
-            }
-        }
-
-        function triggerBrowserNotificationIfAllowed(notifItem) {
-            if (!isAdminAuthenticated || !browserNotificationsEnabled) return;
-            if (!("Notification" in window) || Notification.permission !== "granted") return;
-            const locPart = notifItem.location ? ` (${notifItem.location})` : "";
-            try {
-                new Notification("Nowy wpis w grafiku", {
-                    body: `${notifItem.personName} – ${notifItem.dayName} ${notifItem.fullDateStr}, godz. ${notifItem.hour}${locPart}`
-                });
-            } catch (e) {}
-        }
-
-        function updateNotificationBadgesUI() {
-            const unread = adminNotifications.filter(n => !n.read).length;
-            const headerBadge = document.getElementById("admin-unread-badge");
-            const tabPill = document.getElementById("admin-tab-unread-pill");
-
-            if (headerBadge) {
-                if (isAdminAuthenticated && unread > 0) {
-                    headerBadge.textContent = unread > 99 ? "99+" : String(unread);
-                    headerBadge.classList.remove("hidden");
-                } else {
-                    headerBadge.classList.add("hidden");
-                }
-            }
-            if (tabPill) {
-                if (unread > 0) {
-                    tabPill.textContent = String(unread);
-                    tabPill.classList.remove("hidden");
-                } else {
-                    tabPill.classList.add("hidden");
-                }
-            }
-        }
-
-        function updateBrowserNotificationStatusUI() {
-            const statusText = document.getElementById("browser-notif-status-text");
-            const btn = document.getElementById("enable-browser-notif-btn");
-            if (!statusText || !btn) return;
-            if (!("Notification" in window)) {
-                statusText.textContent = "Ta przeglądarka nie obsługuje powiadomień systemowych.";
-                btn.classList.add("hidden");
-                return;
-            }
-            if (Notification.permission === "granted" && browserNotificationsEnabled) {
-                statusText.textContent = "Powiadomienia przeglądarki są włączone.";
-                btn.textContent = "Włączone";
-            } else if (Notification.permission === "denied") {
-                statusText.textContent = "Powiadomienia są zablokowane w przeglądarce.";
-                btn.classList.add("hidden");
-            } else {
-                statusText.textContent = "Powiadomienia przeglądarki są wyłączone.";
-                btn.classList.remove("hidden");
-                btn.textContent = "Włącz powiadomienia";
-            }
-        }
-
-        window.enableBrowserNotifications = async function() {
-            if (!("Notification" in window)) return;
-            const perm = await Notification.requestPermission();
-            browserNotificationsEnabled = perm === "granted";
-            updateBrowserNotificationStatusUI();
-            showToast(browserNotificationsEnabled ? "Włączono powiadomienia przeglądarki." : "Brak zgody na powiadomienia.", browserNotificationsEnabled ? "success" : "error");
-        };
-
-        window.saveNotificationChannelsConfig = async function() {
-            appConfig = {
-                ...appConfig,
-                adminEmails: (document.getElementById("cfg-admin-emails-input").value || "").trim(),
-                webhookUrl: (document.getElementById("cfg-webhook-url-input").value || "").trim()
-            };
-            try {
-                if (isFirebaseOnline && db && fsMod && configDocPath) {
-                    await fsMod.setDoc(fsMod.doc(db, configDocPath), appConfig, { merge: true });
-                } else {
-                    saveConfigLocal();
-                }
-                showToast("Zapisano ustawienia powiadomień.", "success");
-            } catch (e) {
-                showToast("Nie udało się zapisać ustawień.", "error");
-            }
-        };
-
-        function formatTimestampPL(ts) {
-            if (!ts) return "";
-            const d = new Date(ts);
-            return `${String(d.getDate()).padStart(2, "0")}.${String(d.getMonth() + 1).padStart(2, "0")} ${String(d.getHours()).padStart(2, "0")}:${String(d.getMinutes()).padStart(2, "0")}`;
-        }
-
-        function renderAdminNotificationsList() {
-            const listEl = document.getElementById("admin-notifications-list");
-            const totalEl = document.getElementById("admin-notif-total-count");
-            if (!listEl || !totalEl) return;
-
-            const sorted = [...adminNotifications].sort((a, b) => (b.createdAt || 0) - (a.createdAt || 0));
-            totalEl.textContent = String(sorted.length);
-
-            if (sorted.length === 0) {
-                listEl.innerHTML = `<div style="padding:18px; text-align:center; font-size:12px; color:#64748b; background:#0f1419; border:1px solid #263241; border-radius:12px;">Brak powiadomień o nowych wpisach.</div>`;
-                return;
-            }
-
-            listEl.innerHTML = sorted.map(n => {
-                const locHtml = n.location ? `<span class="loc-badge">${escapeHtml(n.location)}</span>` : "";
-                return `
-                    <div style="padding:10px 12px; border-radius:12px; border:1px solid ${!n.read ? "rgba(245,158,11,0.5)" : "#263241"}; background:${!n.read ? "rgba(245,158,11,0.06)" : "#0f1419"}; display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:8px;">
-                        <div>
-                            <div style="display:flex; flex-wrap:wrap; align-items:center; gap:6px;">
-                                <strong style="font-size:12px; color:#ffffff;">${escapeHtml(n.personName)}</strong>
-                                <span style="font-size:11px; color:#cbd5e1;">• ${escapeHtml(n.dayName)} ${escapeHtml(n.fullDateStr)}, ${escapeHtml(n.hour)}</span>
-                                ${locHtml}
-                            </div>
-                            <div style="font-size:11px; color:#64748b; margin-top:2px;">Zgłoszono: ${formatTimestampPL(n.createdAt)}</div>
-                        </div>
-                        <div style="display:flex; gap:6px;">
-                            ${!n.read ? `<button type="button" onclick="markSingleNotificationRead('${n.id}')" class="btn" style="padding:4px 9px; font-size:11px; background:rgba(245,158,11,0.2); color:#fde68a;">Przeczytane</button>` : ""}
-                            <button type="button" onclick="copySingleNotification('${n.id}')" class="btn" style="padding:4px 9px; font-size:11px; background:#1e293b; color:#e2e8f0;">Kopiuj</button>
-                            <button type="button" onclick="openMailtoForNotification('${n.id}')" class="btn" style="padding:4px 9px; font-size:11px; background:rgba(37,99,235,0.2); color:#93c5fd;">E-mail</button>
-                        </div>
-                    </div>
-                `;
-            }).join("");
-        }
-
-        window.markSingleNotificationRead = async function(id) {
-            if (isFirebaseOnline && db && fsMod && notificationsColPath) {
-                try { await fsMod.updateDoc(fsMod.doc(db, notificationsColPath, id), { read: true }); } catch (e) {}
-            } else {
-                adminNotifications = adminNotifications.map(n => n.id === id ? { ...n, read: true } : n);
-                saveNotifsLocal();
-                updateNotificationBadgesUI();
-                renderAdminNotificationsList();
-            }
-        };
-
-        window.markAllNotificationsRead = async function() {
-            const unread = adminNotifications.filter(n => !n.read);
-            if (unread.length === 0) return;
-            if (isFirebaseOnline && db && fsMod && notificationsColPath) {
-                try {
-                    await Promise.all(unread.map(n => fsMod.updateDoc(fsMod.doc(db, notificationsColPath, n.id), { read: true })));
-                    showToast("Oznaczono jako przeczytane.", "success");
-                } catch (e) {}
-            } else {
-                adminNotifications = adminNotifications.map(n => ({ ...n, read: true }));
-                saveNotifsLocal();
-                updateNotificationBadgesUI();
-                renderAdminNotificationsList();
-                showToast("Oznaczono jako przeczytane.", "success");
-            }
-        };
-
-        window.handleClearNotificationsClick = async function() {
-            const label = document.getElementById("clear-notifications-label");
-            if (!pendingClearNotifications) {
-                pendingClearNotifications = true;
-                label.textContent = "Potwierdź";
-                setTimeout(() => {
-                    pendingClearNotifications = false;
-                    if (label) label.textContent = "Wyczyść";
-                }, 3500);
-                return;
-            }
-            pendingClearNotifications = false;
-            label.textContent = "Wyczyść";
-            if (isFirebaseOnline && db && fsMod && notificationsColPath) {
-                try {
-                    await Promise.all(adminNotifications.map(n => fsMod.deleteDoc(fsMod.doc(db, notificationsColPath, n.id))));
-                } catch (e) {}
-            } else {
-                adminNotifications = [];
-                saveNotifsLocal();
-                updateNotificationBadgesUI();
-                renderAdminNotificationsList();
-            }
-            showToast("Wyczyszczono powiadomienia.", "info");
-        };
-
-        window.copySingleNotification = function(id) {
-            const item = adminNotifications.find(n => n.id === id);
-            if (!item) return;
-            const locPart = item.location ? ` (${item.location})` : "";
-            const ta = document.createElement("textarea");
-            ta.value = `Nowy wpis w grafiku: ${item.personName} – ${item.dayName} ${item.fullDateStr}, godz. ${item.hour}${locPart}.`;
-            ta.style.position = "fixed";
-            ta.style.opacity = "0";
-            document.body.appendChild(ta);
-            ta.select();
-            try { document.execCommand("copy"); showToast("Skopiowano treść.", "success"); } catch (e) {}
-            document.body.removeChild(ta);
-        };
-
-        window.openMailtoForNotification = function(id) {
-            const item = adminNotifications.find(n => n.id === id);
-            if (!item) return;
-            const locPart = item.location ? ` (${item.location})` : "";
-            const subject = encodeURIComponent(`Nowy wpis w grafiku: ${item.personName}`);
-            const body = encodeURIComponent(`Osoba: ${item.personName}\nTermin: ${item.dayName}, ${item.fullDateStr}\nGodzina: ${item.hour}${locPart}`);
-            const to = (appConfig.adminEmails || "").split(",").map(s => s.trim()).filter(Boolean).join(",");
-            window.location.href = `mailto:${to}?subject=${subject}&body=${body}`;
-        };
-
-        // Modal szczegółów terminu
-        window.openSlotModal = function(dateISO, hour) {
-            activeModalSlot = { dateISO, hour };
-            pendingDeleteId = null;
-            renderSlotModalContent();
-            document.getElementById("slot-modal").classList.remove("hidden");
-        };
-
-        window.closeSlotModal = function() {
-            activeModalSlot = null;
-            pendingDeleteId = null;
-            document.getElementById("slot-modal").classList.add("hidden");
-        };
-
-        function renderSlotModalContent() {
-            if (!activeModalSlot) return;
-            const { dateISO, hour } = activeModalSlot;
-            const dayInfo = getDayInfoFromISO(dateISO);
-            const slotBookings = getSlotBookings(dateISO, hour);
-
-            document.getElementById("modal-title").textContent = `${dayInfo.fullName}, ${dayInfo.fullDateStr} • ${hour}`;
-            document.getElementById("modal-subtitle").textContent = `Zajęte miejsca: ${slotBookings.length} z ${MAX_PER_SLOT}`;
-
-            const locBadge = document.getElementById("modal-location-badge");
-            if (dayInfo.location) {
-                locBadge.textContent = dayInfo.location;
-                locBadge.classList.remove("hidden");
-            } else {
-                locBadge.classList.add("hidden");
-            }
-
-            const readonlyNote = document.getElementById("modal-user-readonly-note");
-            if (!isAdminAuthenticated && slotBookings.length > 0) readonlyNote.classList.remove("hidden");
-            else readonlyNote.classList.add("hidden");
-
-            const listEl = document.getElementById("modal-bookings-list");
-            if (slotBookings.length === 0) {
-                listEl.innerHTML = `<p style="margin:0; font-size:12px; color:#94a3b8;">Brak rezerwacji na tę godzinę.</p>`;
-            } else {
-                listEl.innerHTML = slotBookings.map((b, idx) => {
-                    const isPending = pendingDeleteId === b.id;
-                    const actions = isAdminAuthenticated ? `
-                        <div style="display:flex; gap:6px;">
-                            <button type="button" onclick="openEditBookingModal('${b.id}')" class="btn" style="padding:5px 10px; font-size:11px; background:rgba(59,130,246,0.2); color:#93c5fd;">Edytuj</button>
-                            <button type="button" onclick="handleDeleteBookingClick('${b.id}')" class="btn" style="padding:5px 10px; font-size:11px; background:${isPending ? "#dc2626" : "rgba(244,63,94,0.2)"}; color:${isPending ? "#ffffff" : "#fda4af"};">${isPending ? "Potwierdź" : "Usuń"}</button>
-                        </div>
-                    ` : `<span class="badge" style="font-size:10px;">Zapisano</span>`;
-                    return `
-                        <div style="display:flex; align-items:center; justify-content:space-between; gap:8px; padding:10px 12px; border-radius:10px; background:#0f1419; border:1px solid #263241;">
-                            <div style="display:flex; align-items:center; gap:8px; min-width:0;">
-                                <span style="width:22px; height:22px; border-radius:999px; background:rgba(59,130,246,0.2); color:#60a5fa; font-size:11px; font-weight:800; display:inline-flex; align-items:center; justify-content:center; flex-shrink:0;">${idx + 1}</span>
-                                <span class="person-name-text" style="font-size:13px;">${escapeHtml(b.name)}</span>
-                            </div>
-                            ${actions}
-                        </div>
-                    `;
-                }).join("");
-            }
-
-            const addBox = document.getElementById("modal-add-second-box");
-            if (slotBookings.length < MAX_PER_SLOT) {
-                addBox.classList.remove("hidden");
-                const secInput = document.getElementById("modal-second-name");
-                const mainInput = document.getElementById("user-fullname-input");
-                if (secInput && !secInput.value && mainInput && mainInput.value) {
-                    secInput.value = normalizeFullName(mainInput.value);
-                }
-            } else {
-                addBox.classList.add("hidden");
-            }
-        }
-
-        window.submitModalSecondPerson = async function() {
-            if (!activeModalSlot) return;
-            const input = document.getElementById("modal-second-name");
-            const btn = document.getElementById("modal-add-second-btn");
-            const formattedName = normalizeFullName(input.value);
-            if (!formattedName || formattedName.length < 2) {
-                showToast("Wpisz imię i nazwisko.", "error");
-                input.focus();
-                return;
-            }
-            input.value = formattedName;
-            btn.disabled = true;
-            try {
-                const res = await bookPersonIntoSlotAtomic(activeModalSlot.dateISO, activeModalSlot.hour, formattedName, 0);
-                if (res === "ok") {
-                    try { localStorage.setItem(USER_NAME_STORAGE_KEY, formattedName); } catch (e) {}
-                    document.getElementById("user-fullname-input").value = formattedName;
-                    input.value = "";
-                    if (!isFirebaseOnline) renderActiveView();
-                    triggerReserveSuccessGlow();
-                    showToast(`Dopisano: ${formattedName}.`, "success");
-                } else if (res === "full") {
-                    showToast("To miejsce zostało już zajęte (2/2).", "error");
-                } else if (res === "duplicate") {
-                    showToast("Ta osoba jest już zapisana na tę godzinę.", "info");
-                }
-            } catch (e) {
-                showToast("Błąd zapisu.", "error");
-            } finally {
-                btn.disabled = false;
-            }
-        };
-
-        // Logowanie PIN-em
-        window.handleAdminButtonClick = function() {
-            if (isAdminAuthenticated) {
-                openAdminPanel("entries");
-            } else {
-                document.getElementById("admin-pin-input").value = "";
-                document.getElementById("pin-error-msg").classList.add("hidden");
-                document.getElementById("pin-login-modal").classList.remove("hidden");
-                setTimeout(() => document.getElementById("admin-pin-input").focus(), 40);
-            }
-        };
-
-        window.closePinLoginModal = function() {
-            document.getElementById("pin-login-modal").classList.add("hidden");
-        };
-
-        window.handlePinLoginSubmit = function(event) {
-            event.preventDefault();
-            const entered = (document.getElementById("admin-pin-input").value || "").trim();
-            const expected = (appConfig.adminPin || DEFAULT_ADMIN_PIN).trim();
-            if (entered === expected) {
-                isAdminAuthenticated = true;
-                try { sessionStorage.setItem(ADMIN_SESSION_KEY, "1"); } catch (e) {}
-                closePinLoginModal();
-                updateRoleUI();
-                renderActiveView();
-                openAdminPanel("entries");
-                showToast("Zalogowano jako administrator.", "success");
-            } else {
-                document.getElementById("pin-error-msg").classList.remove("hidden");
-            }
-        };
-
-        window.logoutAdmin = function() {
-            isAdminAuthenticated = false;
-            browserNotificationsEnabled = false;
-            try { sessionStorage.removeItem(ADMIN_SESSION_KEY); } catch (e) {}
-            closeAdminPanel();
-            closeEditBookingModal();
-            updateRoleUI();
-            renderActiveView();
-            showToast("Wylogowano.", "info");
-        };
-
-        window.handleDeleteBookingClick = async function(bookingId) {
-            if (!isAdminAuthenticated) {
-                showToast("Tylko administrator może usuwać wpisy.", "error");
-                return;
-            }
-            if (pendingDeleteId !== bookingId) {
-                pendingDeleteId = bookingId;
-                if (!document.getElementById("slot-modal").classList.contains("hidden")) renderSlotModalContent();
-                if (!document.getElementById("admin-modal").classList.contains("hidden")) renderAdminEntriesList();
-                return;
-            }
-            pendingDeleteId = null;
-            const target = bookings.find(b => b.id === bookingId);
-            if (!target) return;
-
-            try {
-                if (isFirebaseOnline && db && fsMod && bookingsColPath) {
-                    const slotDocId = `${target.date}_${target.hour.replace(":", "-")}`;
-                    const slotDocRef = fsMod.doc(db, bookingsColPath, slotDocId);
-                    await fsMod.runTransaction(db, async (tx) => {
-                        const snap = await tx.get(slotDocRef);
-                        if (!snap.exists()) return;
-                        const filtered = (snap.data().entries || []).filter(e => e.id !== bookingId);
-                        if (filtered.length === 0) tx.delete(slotDocRef);
-                        else tx.update(slotDocRef, { entries: filtered, updatedAt: Date.now() });
-                    });
-                } else {
-                    bookings = bookings.filter(b => b.id !== bookingId);
-                    saveBookingsLocal();
-                    renderActiveView();
-                }
-                showToast("Usunięto wpis.", "info");
-            } catch (e) {
-                showToast("Nie udało się usunąć wpisu.", "error");
-            }
-        };
-
-        window.openEditBookingModal = function(bookingId) {
-            if (!isAdminAuthenticated) return;
-            const booking = bookings.find(b => b.id === bookingId);
-            if (!booking) return;
-
-            editingBookingId = bookingId;
-            document.getElementById("edit-booking-name").value = booking.name;
-            document.getElementById("edit-booking-preview").textContent = `Zapisze się jako: ${normalizeFullName(booking.name)}`;
-
-            const dateSelect = document.getElementById("edit-booking-date");
-            const hourSelect = document.getElementById("edit-booking-hour");
-            const weekDays = getWeekDays(currentMonday);
-            const map = new Map();
-            weekDays.forEach(d => map.set(d.dateISO, d));
-            if (!map.has(booking.date)) map.set(booking.date, getDayInfoFromISO(booking.date));
-
-            dateSelect.innerHTML = Array.from(map.values())
-                .sort((a, b) => a.dateISO.localeCompare(b.dateISO))
-                .map(d => `<option value="${d.dateISO}">${d.fullName} ${d.dayMonth}${d.location ? ` (${d.location})` : ""}</option>`)
-                .join("");
-            dateSelect.value = booking.date;
-
-            hourSelect.innerHTML = HOURS.map(h => `<option value="${h}">${h}</option>`).join("");
-            hourSelect.value = booking.hour;
-
-            document.getElementById("edit-booking-modal").classList.remove("hidden");
-        };
-
-        window.closeEditBookingModal = function() {
-            editingBookingId = null;
-            document.getElementById("edit-booking-modal").classList.add("hidden");
-        };
-
-        window.saveEditedBooking = async function(event) {
-            event.preventDefault();
-            if (!isAdminAuthenticated || !editingBookingId) return;
-
-            const newName = normalizeFullName(document.getElementById("edit-booking-name").value);
-            const newDate = document.getElementById("edit-booking-date").value;
-            const newHour = document.getElementById("edit-booking-hour").value;
-
-            if (!newName || newName.length < 2) {
-                showToast("Wpisz imię i nazwisko.", "error");
-                return;
-            }
-
-            const existing = bookings.find(b => b.id === editingBookingId);
-            if (!existing) {
-                closeEditBookingModal();
-                return;
-            }
-
-            const targetList = getSlotBookings(newDate, newHour).filter(b => b.id !== editingBookingId);
-            if (targetList.length >= MAX_PER_SLOT) {
-                showToast("Wybrany termin jest już pełny (2/2).", "error");
-                return;
-            }
-
-            const newDayInfo = getDayInfoFromISO(newDate);
-            const saveBtn = document.getElementById("edit-booking-save-btn");
-            saveBtn.disabled = true;
-
-            try {
-                if (isFirebaseOnline && db && fsMod && bookingsColPath) {
-                    const oldId = `${existing.date}_${existing.hour.replace(":", "-")}`;
-                    const newId = `${newDate}_${newHour.replace(":", "-")}`;
-                    const oldRef = fsMod.doc(db, bookingsColPath, oldId);
-                    const newRef = fsMod.doc(db, bookingsColPath, newId);
-
-                    await fsMod.runTransaction(db, async (tx) => {
-                        const oldSnap = await tx.get(oldRef);
-                        const newSnap = oldId === newId ? oldSnap : await tx.get(newRef);
-                        if (oldId === newId) {
-                            const entries = oldSnap.exists() ? [...(oldSnap.data().entries || [])] : [];
-                            const idx = entries.findIndex(e => e.id === editingBookingId);
-                            if (idx >= 0) entries[idx] = { ...entries[idx], name: newName };
-                            tx.set(oldRef, { date: newDate, hour: newHour, location: newDayInfo.location, entries, updatedAt: Date.now() });
-                        } else {
-                            const newEntries = newSnap.exists() ? [...(newSnap.data().entries || [])] : [];
-                            if (newEntries.length >= MAX_PER_SLOT) throw new Error("SLOT_FULL");
-                            const oldEntries = oldSnap.exists() ? (oldSnap.data().entries || []).filter(e => e.id !== editingBookingId) : [];
-                            newEntries.push({ id: `${newId}__${Date.now()}_${Math.random().toString(36).slice(2, 6)}`, name: newName, createdAt: existing.createdAt || Date.now() });
-                            if (oldEntries.length === 0) tx.delete(oldRef);
-                            else tx.update(oldRef, { entries: oldEntries, updatedAt: Date.now() });
-                            tx.set(newRef, { date: newDate, hour: newHour, location: newDayInfo.location, entries: newEntries, updatedAt: Date.now() });
-                        }
-                    });
-                } else {
-                    bookings = bookings.map(b => b.id === editingBookingId ? { ...b, name: newName, date: newDate, hour: newHour, location: newDayInfo.location } : b);
-                    saveBookingsLocal();
-                    renderActiveView();
-                }
-                closeEditBookingModal();
-                showToast("Zapisano zmiany.", "success");
-            } catch (e) {
-                showToast(e.message === "SLOT_FULL" ? "Termin jest pełny." : "Nie udało się zapisać zmian.", "error");
-            } finally {
-                saveBtn.disabled = false;
-            }
-        };
-
-        // Panel Administratora
-        window.openAdminPanel = function(tabName = "entries") {
-            if (!isAdminAuthenticated) return;
-            pendingClearWeek = false;
-            pendingDeleteId = null;
-            pendingClearNotifications = false;
-            document.getElementById("admin-clear-week-label").textContent = "Wyczyść wybrany tydzień";
-            document.getElementById("clear-notifications-label").textContent = "Wyczyść";
-
-            const weekDays = getWeekDays(currentMonday);
-            document.getElementById("admin-week-subtitle").textContent = `Tydzień: ${weekDays[0].dayMonth} – ${weekDays[5].fullDateStr}`;
-            document.getElementById("cfg-title-input").value = appConfig.title;
-            document.getElementById("cfg-subtitle-input").value = appConfig.subtitle;
-            for (let i = 0; i < 6; i++) {
-                document.getElementById(`cfg-loc-${i}`).value = appConfig.locations[i] || "";
-            }
-            document.getElementById("cfg-admin-emails-input").value = appConfig.adminEmails || "";
-            document.getElementById("cfg-webhook-url-input").value = appConfig.webhookUrl || "";
-            updateBrowserNotificationStatusUI();
-
-            document.getElementById("new-admin-pin-input").value = "";
-            document.getElementById("confirm-admin-pin-input").value = "";
-
-            switchAdminTab(tabName);
-            document.getElementById("admin-modal").classList.remove("hidden");
-        };
-
-        window.closeAdminPanel = function() {
-            document.getElementById("admin-modal").classList.add("hidden");
-        };
-
-        window.switchAdminTab = function(tabName) {
-            activeAdminTab = tabName;
-            ["entries", "notifications", "settings", "pin", "export"].forEach(t => {
-                const panel = document.getElementById(`admin-tab-${t}`);
-                const btn = document.getElementById(`admin-tab-btn-${t}`);
-                if (t === tabName) {
-                    panel.classList.remove("hidden");
-                    btn.classList.add("active");
-                } else {
-                    panel.classList.add("hidden");
-                    btn.classList.remove("active");
-                }
-            });
-            if (tabName === "entries") renderAdminEntriesList();
-            if (tabName === "notifications") renderAdminNotificationsList();
-        };
-
-        function renderAdminEntriesList() {
-            const weekDays = getWeekDays(currentMonday);
-            const dateSet = new Set(weekDays.map(d => d.dateISO));
-            const list = bookings
-                .filter(b => dateSet.has(b.date))
-                .sort((a, b) => a.date.localeCompare(b.date) || a.hour.localeCompare(b.hour) || (a.createdAt || 0) - (b.createdAt || 0));
-
-            document.getElementById("admin-week-count").textContent = String(list.length);
-            const el = document.getElementById("admin-bookings-list");
-            if (list.length === 0) {
-                el.innerHTML = `<div style="padding:16px; text-align:center; font-size:12px; color:#64748b; background:#0f1419; border:1px solid #263241; border-radius:12px;">Brak wpisów w tym tygodniu.</div>`;
-                return;
-            }
-
-            el.innerHTML = list.map(b => {
-                const dayInfo = getDayInfoFromISO(b.date);
-                const isPending = pendingDeleteId === b.id;
-                return `
-                    <div style="display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:8px; padding:10px 12px; border-radius:10px; background:#0f1419; border:1px solid #263241;">
-                        <div style="display:flex; flex-wrap:wrap; align-items:center; gap:6px; min-width:0;">
-                            <strong style="font-size:12px; color:#60a5fa;">${dayInfo.shortName} ${dayInfo.dayMonth} • ${b.hour}</strong>
-                            ${dayInfo.location ? `<span class="loc-badge">${escapeHtml(dayInfo.location)}</span>` : ""}
-                            <span class="person-name-text" style="font-size:13px;">${escapeHtml(b.name)}</span>
-                        </div>
-                        <div style="display:flex; gap:6px;">
-                            <button type="button" onclick="openEditBookingModal('${b.id}')" class="btn" style="padding:5px 10px; font-size:11px; background:rgba(59,130,246,0.2); color:#93c5fd;">Edytuj</button>
-                            <button type="button" onclick="handleDeleteBookingClick('${b.id}')" class="btn" style="padding:5px 10px; font-size:11px; background:${isPending ? "#dc2626" : "rgba(244,63,94,0.2)"}; color:${isPending ? "#ffffff" : "#fda4af"};">${isPending ? "Potwierdź" : "Usuń"}</button>
-                        </div>
-                    </div>
-                `;
-            }).join("");
-        }
-
-        window.resetDefaultLocationsInForm = function() {
-            DEFAULT_CONFIG.locations.forEach((loc, idx) => {
-                document.getElementById(`cfg-loc-${idx}`).value = loc;
-            });
-            showToast("Przywrócono domyślne miejsca.", "info");
-        };
-
-        window.saveHeaderAndLocationsConfig = async function(event) {
-            event.preventDefault();
-            if (!isAdminAuthenticated) return;
-            const title = (document.getElementById("cfg-title-input").value || "").trim() || DEFAULT_CONFIG.title;
-            const subtitle = (document.getElementById("cfg-subtitle-input").value || "").trim();
-            const locations = Array.from({ length: 6 }, (_, i) => (document.getElementById(`cfg-loc-${i}`).value || "").trim());
-
-            appConfig = { ...appConfig, title, subtitle, locations };
-            const btn = document.getElementById("save-cfg-btn");
-            btn.disabled = true;
-            try {
-                if (isFirebaseOnline && db && fsMod && configDocPath) {
-                    await fsMod.setDoc(fsMod.doc(db, configDocPath), appConfig, { merge: true });
-                } else {
-                    saveConfigLocal();
-                }
-                applyConfigToUI();
-                renderActiveView();
-                showToast("Zapisano ustawienia.", "success");
-            } catch (e) {
-                showToast("Błąd zapisu ustawień.", "error");
-            } finally {
-                btn.disabled = false;
-            }
-        };
-
-        window.saveNewAdminPin = async function(event) {
-            event.preventDefault();
-            if (!isAdminAuthenticated) return;
-            const p1 = (document.getElementById("new-admin-pin-input").value || "").trim();
-            const p2 = (document.getElementById("confirm-admin-pin-input").value || "").trim();
-            if (p1.length < 4) {
-                showToast("PIN musi mieć co najmniej 4 znaki.", "error");
-                return;
-            }
-            if (p1 !== p2) {
-                showToast("Kody PIN nie są identyczne.", "error");
-                return;
-            }
-            appConfig = { ...appConfig, adminPin: p1 };
-            const btn = document.getElementById("save-pin-btn");
-            btn.disabled = true;
-            try {
-                if (isFirebaseOnline && db && fsMod && configDocPath) {
-                    await fsMod.setDoc(fsMod.doc(db, configDocPath), { adminPin: p1 }, { merge: true });
-                } else {
-                    saveConfigLocal();
-                }
-                document.getElementById("new-admin-pin-input").value = "";
-                document.getElementById("confirm-admin-pin-input").value = "";
-                showToast("Zmieniono PIN administratora.", "success");
-            } catch (e) {
-                showToast("Nie udało się zmienić PIN-u.", "error");
-            } finally {
-                btn.disabled = false;
-            }
-        };
-
-        window.exportWeekToCSV = function() {
-            const weekDays = getWeekDays(currentMonday);
-            const rows = [["Data", "Dzień tygodnia", "Miejsce", "Godzina", "Osoba 1", "Osoba 2"]];
-            weekDays.forEach(day => {
-                HOURS.forEach(hour => {
-                    const list = getSlotBookings(day.dateISO, hour);
-                    rows.push([
-                        day.fullDateStr,
-                        day.fullName,
-                        day.location || "-",
-                        hour,
-                        list[0] ? list[0].name : "",
-                        list[1] ? list[1].name : ""
-                    ]);
-                });
-            });
-            const csv = "\uFEFF" + rows.map(r => r.map(v => `"${String(v).replace(/"/g, '""')}"`).join(";")).join("\n");
-            const blob = new Blob([csv], { type: "text/csv;charset=utf-8;" });
-            const url = URL.createObjectURL(blob);
-            const a = document.createElement("a");
-            a.href = url;
-            a.download = `grafik_${weekDays[0].dateISO}_${weekDays[5].dateISO}.csv`;
-            a.click();
-            URL.revokeObjectURL(url);
-            showToast("Pobrano plik CSV.", "success");
-        };
-
-        window.handleClearWeekClick = async function() {
-            if (!isAdminAuthenticated) return;
-            const weekDays = getWeekDays(currentMonday);
-            const dateSet = new Set(weekDays.map(d => d.dateISO));
-            const weekBookings = bookings.filter(b => dateSet.has(b.date));
-            if (weekBookings.length === 0) {
-                showToast("Ten tydzień jest już pusty.", "info");
-                return;
-            }
-            const label = document.getElementById("admin-clear-week-label");
-            if (!pendingClearWeek) {
-                pendingClearWeek = true;
-                label.textContent = "Kliknij ponownie, aby potwierdzić";
-                setTimeout(() => {
-                    pendingClearWeek = false;
-                    if (label) label.textContent = "Wyczyść wybrany tydzień";
-                }, 3500);
-                return;
-            }
-            pendingClearWeek = false;
-            label.textContent = "Wyczyść wybrany tydzień";
-            try {
-                if (isFirebaseOnline && db && fsMod && bookingsColPath) {
-                    const slotIds = Array.from(new Set(weekBookings.map(b => `${b.date}_${b.hour.replace(":", "-")}`)));
-                    await Promise.all(slotIds.map(sid => fsMod.deleteDoc(fsMod.doc(db, bookingsColPath, sid))));
-                } else {
-                    bookings = bookings.filter(b => !dateSet.has(b.date));
-                    saveBookingsLocal();
-                    renderActiveView();
-                }
-                showToast("Wyczyszczono wybrany tydzień.", "info");
-            } catch (e) {
-                showToast("Błąd podczas czyszczenia.", "error");
-            }
-        };
-
-        function showToast(message, type = "info") {
-            const container = document.getElementById("toast-container");
-            if (!container) return;
-            const toast = document.createElement("div");
-            toast.className = `toast-item ${type}`;
-            toast.textContent = message;
-            container.appendChild(toast);
-            setTimeout(() => {
-                toast.style.opacity = "0";
-                toast.style.transform = "translateX(12px)";
-                setTimeout(() => toast.remove(), 250);
-            }, 3000);
-        }
-
-        // Opcjonalna synchronizacja Firebase w tle z bezpiecznym timeoutem i obsługą błędów
-        async function connectFirebaseInBackground() {
-            const hasCfg = typeof __firebase_config !== "undefined" && __firebase_config;
-            if (!hasCfg) {
-                setConnectionStatus("local");
-                return;
-            }
-
-            try {
-                const firebaseConfig = typeof __firebase_config === "string"
-                    ? JSON.parse(__firebase_config)
-                    : __firebase_config;
-
-                if (!firebaseConfig || !firebaseConfig.apiKey || !firebaseConfig.projectId) {
-                    setConnectionStatus("local");
-                    return;
-                }
-
-                const timeoutPromise = new Promise((_, reject) =>
-                    setTimeout(() => reject(new Error("FIREBASE_TIMEOUT")), 6000)
-                );
-
-                const [appMod, authMod, firestoreMod] = await Promise.race([
-                    Promise.all([
-                        import("https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js"),
-                        import("https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js"),
-                        import("https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js")
-                    ]),
-                    timeoutPromise
-                ]);
-
-                fsMod = firestoreMod;
-                const app = appMod.initializeApp(firebaseConfig);
-                const auth = authMod.getAuth(app);
-                db = firestoreMod.getFirestore(app);
-
-                const safeAppId = rawAppId.replace(/[^a-zA-Z0-9_-]/g, "_");
-                bookingsColPath = `artifacts/${safeAppId}/public/data/bookings`;
-                configDocPath = `artifacts/${safeAppId}/public/data/settings/main_config`;
-                notificationsColPath = `artifacts/${safeAppId}/public/data/admin_notifications`;
-
-                if (typeof __initial_auth_token !== "undefined" && __initial_auth_token) {
-                    await authMod.signInWithCustomToken(auth, __initial_auth_token);
-                } else {
-                    await authMod.signInAnonymously(auth);
-                }
-
-                authMod.onAuthStateChanged(auth, (user) => {
-                    if (!user) return;
-                    isFirebaseOnline = true;
-                    setConnectionStatus("online");
-                    const uidEl = document.getElementById("session-uid-label");
-                    if (uidEl) uidEl.textContent = `Sesja: ${user.uid.slice(0, 12)}...`;
-
-                    fsMod.onSnapshot(fsMod.doc(db, configDocPath), (docSnap) => {
-                        if (docSnap.exists()) {
-                            const d = docSnap.data();
-                            appConfig = {
-                                title: (d.title || DEFAULT_CONFIG.title).trim(),
-                                subtitle: typeof d.subtitle === "string" ? d.subtitle : DEFAULT_CONFIG.subtitle,
-                                locations: Array.isArray(d.locations) && d.locations.length === 6
-                                    ? d.locations.map(v => String(v || "").trim())
-                                    : [...DEFAULT_CONFIG.locations],
-                                adminPin: d.adminPin && String(d.adminPin).trim().length >= 4
-                                    ? String(d.adminPin).trim()
-                                    : DEFAULT_ADMIN_PIN,
-                                adminEmails: typeof d.adminEmails === "string" ? d.adminEmails.trim() : "",
-                                webhookUrl: typeof d.webhookUrl === "string" ? d.webhookUrl.trim() : ""
-                            };
-                            saveConfigLocal();
-                            applyConfigToUI();
-                            renderActiveView();
-                        }
-                    }, () => {});
-
-                    fsMod.onSnapshot(fsMod.collection(db, bookingsColPath), (snapshot) => {
-                        const nextList = [];
-                        snapshot.forEach(docSnap => {
-                            const d = docSnap.data();
-                            if (Array.isArray(d.entries)) {
-                                d.entries.forEach((entry, idx) => {
-                                    nextList.push({
-                                        id: entry.id || `${docSnap.id}__${idx}`,
-                                        name: normalizeFullName(entry.name),
-                                        date: d.date,
-                                        hour: d.hour,
-                                        location: d.location || "",
-                                        createdAt: entry.createdAt || 0
-                                    });
-                                });
-                            } else if (d.name && d.date && d.hour) {
-                                nextList.push({
-                                    id: docSnap.id,
-                                    name: normalizeFullName(d.name),
-                                    date: d.date,
-                                    hour: d.hour,
-                                    location: d.location || "",
-                                    createdAt: d.createdAt || 0
-                                });
-                            }
-                        });
-                        bookings = nextList;
-                        saveBookingsLocal();
-                        renderActiveView();
-                    }, () => {
-                        isFirebaseOnline = false;
-                        setConnectionStatus("local");
-                    });
-
-                    fsMod.onSnapshot(fsMod.collection(db, notificationsColPath), (snapshot) => {
-                        const list = [];
-                        snapshot.forEach(docSnap => {
-                            const data = { id: docSnap.id, ...docSnap.data() };
-                            list.push(data);
-                            if (initialNotificationsSnapshotLoaded && !seenNotificationIds.has(docSnap.id) && !data.read) {
-                                triggerBrowserNotificationIfAllowed(data);
-                            }
-                            seenNotificationIds.add(docSnap.id);
-                        });
-                        initialNotificationsSnapshotLoaded = true;
-                        adminNotifications = list;
-                        saveNotifsLocal();
-                        updateNotificationBadgesUI();
-                        if (!document.getElementById("admin-modal").classList.contains("hidden")) {
-                            renderAdminNotificationsList();
-                        }
-                    }, () => {});
-                });
-            } catch (e) {
-                isFirebaseOnline = false;
-                setConnectionStatus("local");
-            }
-        }
-
-        function initApp() {
-            loadFromLocalStorage();
-
-            try {
-                if (sessionStorage.getItem(ADMIN_SESSION_KEY) === "1") {
-                    isAdminAuthenticated = true;
-                }
-            } catch (e) {}
-
-            const nameInput = document.getElementById("user-fullname-input");
-            try {
-                const saved = localStorage.getItem(USER_NAME_STORAGE_KEY);
-                if (saved && nameInput) {
-                    nameInput.value = normalizeFullName(saved);
-                }
-            } catch (e) {}
-
-            if (nameInput) {
-                nameInput.addEventListener("blur", () => {
-                    if (nameInput.value.trim()) {
-                        nameInput.value = normalizeFullName(nameInput.value);
-                    }
-                });
-            }
-
-            const secInput = document.getElementById("modal-second-name");
-            if (secInput) {
-                secInput.addEventListener("blur", () => {
-                    if (secInput.value.trim()) {
-                        secInput.value = normalizeFullName(secInput.value);
-                    }
-                });
-            }
-
-            const editInput = document.getElementById("edit-booking-name");
-            if (editInput) {
-                editInput.addEventListener("input", () => {
-                    const fmt = normalizeFullName(editInput.value);
-                    document.getElementById("edit-booking-preview").textContent = fmt ? `Zapisze się jako: ${fmt}` : "";
-                });
-                editInput.addEventListener("blur", () => {
-                    if (editInput.value.trim()) {
-                        editInput.value = normalizeFullName(editInput.value);
-                    }
-                });
-            }
-
-            window.addEventListener("storage", (e) => {
-                if (e.key === LOCAL_BOOKINGS_KEY || e.key === LOCAL_CONFIG_KEY || e.key === LOCAL_NOTIFS_KEY) {
-                    loadFromLocalStorage();
-                    applyConfigToUI();
-                    updateNotificationBadgesUI();
-                    renderActiveView();
-                }
-            });
-
-            setConnectionStatus("local");
-            applyConfigToUI();
-            updateRoleUI();
-            updateBottomBarState();
-            renderActiveView();
-
-            connectFirebaseInBackground();
-        }
-
-        if (document.readyState === "loading") {
-            document.addEventListener("DOMContentLoaded", initApp);
-        } else {
-            initApp();
-        }
-    </script>
+        td.appendChild(inner);
+        var act = function () { if (!blocked) selectSlot(d.iso, hour, d.location); };
+        td.addEventListener('click', act);
+        td.addEventListener('keydown', function (e) {
+          if (e.target === td && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); act(); }
+        });
+        tr.appendChild(td);
+      });
+      tbody.appendChild(tr);
+    });
+    table.appendChild(tbody);
+    mainEl.innerHTML = '';
+    mainEl.appendChild(table);
+  }
+
+  function renderMobile(days) {
+    var wrap = document.createElement('div');
+    var chips = document.createElement('div');
+    chips.className = 'mobile-days';
+    days.forEach(function (d, i) {
+      var b = document.createElement('button');
+      b.type = 'button';
+      b.className = 'chip' + (i === dayIdx ? ' sel' : '') + (d.iso === todayIso() ? ' today' : '');
+      b.innerHTML = d.sh + '<small>' + d.short + '</small>';
+      b.addEventListener('click', function () { dayIdx = i; selectedSlot = null; render(); mainEl.scrollTop = 0; });
+      chips.appendChild(b);
+    });
+    wrap.appendChild(chips);
+
+    var d = days[dayIdx] || days[0];
+    var title = document.createElement('div');
+    title.className = 'day-title';
+    title.innerHTML = '<strong>' + d.name + ' ' + d.short + '</strong>' + locBadge(d.location) + (d.iso === todayIso() ? '<span class="today-tag">DZIŚ</span>' : '');
+    wrap.appendChild(title);
+
+    HOURS.forEach(function (hour) {
+      var list = getSlotBookings(d.iso, hour);
+      var isFull = list.length >= MAX_PER_SLOT;
+      var isPast = isPastSlot(d.iso, hour);
+      var isSel = selectedSlot && selectedSlot.date === d.iso && selectedSlot.hour === hour && (!isPast || isAdmin);
+      var blocked = (isFull || isPast) && !isAdmin;
+      var row = document.createElement('div');
+      row.className = 'hour-row' + (isPast ? ' past' : '') + (isFull ? ' full' : '') + (isSel ? ' selected' : '') + (isAdmin ? ' admin-view' : '');
+      var t = document.createElement('div');
+      t.className = 'hr-time';
+      t.textContent = hour;
+      var body = document.createElement('div');
+      body.className = 'hr-body';
+      list.forEach(function (item) { body.appendChild(buildEntry(item)); });
+      var free = document.createElement('div');
+      free.className = 'hr-free';
+      free.textContent = isPast ? 'Minione' : (isFull ? 'Pełne' : 'Wolne: ' + (MAX_PER_SLOT - list.length));
+      body.appendChild(free);
+      row.appendChild(t);
+      row.appendChild(body);
+      row.addEventListener('click', function () { if (!blocked) selectSlot(d.iso, hour, d.location); });
+      wrap.appendChild(row);
+    });
+    mainEl.innerHTML = '';
+    mainEl.appendChild(wrap);
+  }
+
+  function renderOverview(days) {
+    var wrap = document.createElement('div');
+    wrap.className = 'overview';
+    days.forEach(function (d) {
+      var card = document.createElement('div');
+      var isToday = d.iso === todayIso();
+      var isPastDay = d.iso < todayIso();
+      card.className = 'ov-card' + (isToday ? ' today' : '') + (isPastDay ? ' past' : '');
+      var head = document.createElement('div');
+      head.className = 'ov-head';
+      head.innerHTML = '<strong>' + d.name + ' (' + d.short + ')' + (isToday ? '<span class="today-tag">DZIŚ</span>' : '') + '</strong>' + locBadge(d.location);
+      card.appendChild(head);
+      var items = bookings.filter(function (b) { return b.date === d.iso; })
+        .sort(function (a, b) { return a.hour.localeCompare(b.hour); });
+      var list = document.createElement('div');
+      list.className = 'ov-list';
+      if (!items.length) {
+        var empty = document.createElement('div');
+        empty.className = 'ov-empty';
+        empty.textContent = 'Brak zapisów';
+        list.appendChild(empty);
+      } else {
+        items.forEach(function (item) {
+          var row = document.createElement('div');
+          row.className = 'ov-row';
+          var h = document.createElement('span');
+          h.className = 'ov-hour';
+          h.textContent = item.hour;
+          var n = document.createElement('span');
+          n.textContent = item.name;
+          row.appendChild(h);
+          row.appendChild(n);
+          list.appendChild(row);
+        });
+      }
+      card.appendChild(list);
+      wrap.appendChild(card);
+    });
+    mainEl.innerHTML = '';
+    mainEl.appendChild(wrap);
+  }
+
+  function render() {
+    try {
+      var st = mainEl.scrollTop, sl = mainEl.scrollLeft;
+      var days = getWeekDays();
+      if (dayIdx < 0 || dayIdx >= days.length) dayIdx = 0;
+      weekLabelEl.textContent = days[0].short + ' – ' + days[5].short + '.' + days[5].dateObj.getFullYear();
+      renderSelectedInfo();
+      if (viewMode === 'overview') renderOverview(days);
+      else if (isMobile()) renderMobile(days);
+      else renderGrid(days);
+      mainEl.scrollTop = st;
+      mainEl.scrollLeft = sl;
+    } catch (err) {
+      mainEl.textContent = 'Błąd wyświetlania: ' + String(err);
+    }
+  }
+
+  function bookingSaved(slot) {
+    nameInputEl.value = '';
+    bookBtnEl.classList.add('saved');
+    bookBtnEl.textContent = 'Zapisano!';
+    showConfirmToast(slot);
+    clearTimeout(saveTimer);
+    saveTimer = setTimeout(function () {
+      bookBtnEl.classList.remove('saved');
+      bookBtnEl.textContent = 'Rezerwuję';
+    }, 1000);
+  }
+
+  async function handleBook() {
+    if (busy) return;
+    if (!selectedSlot) { alert('Najpierw dotknij wolną godzinę w grafiku.'); return; }
+    if (isPastSlot(selectedSlot.date, selectedSlot.hour) && !isAdmin) {
+      alert('Ten termin już minął — nie można się zapisać.');
+      return;
+    }
+    var name = normalizeName(nameInputEl.value);
+    if (!name) { nameInputEl.focus(); return; }
+
+    var bookedSlot = {
+      date: selectedSlot.date,
+      hour: selectedSlot.hour,
+      location: selectedSlot.location
+    };
+
+    busy = true;
+    bookBtnEl.disabled = true;
+    bookBtnEl.textContent = 'Zapisuję...';
+    try {
+      if (sheetsUrl) {
+        try {
+          var res = await fetch(sheetsUrl, { method: 'GET', cache: 'no-store' });
+          var fresh = await parseJsonResponse(res);
+          if (fresh && fresh.ok && Array.isArray(fresh.bookings)) { setBookings(fresh.bookings); render(); }
+        } catch (e) {}
+      }
+
+      var existing = getSlotBookings(bookedSlot.date, bookedSlot.hour);
+      if (existing.some(function (b) { return nameKey(b.name) === nameKey(name); })) {
+        alert('Ta osoba jest już zapisana na ten termin.');
+        return;
+      }
+      if (existing.length >= MAX_PER_SLOT) {
+        alert('Ten termin jest już pełny (max ' + MAX_PER_SLOT + ' osoby).');
+        return;
+      }
+
+      var item = {
+        id: makeId(bookedSlot.date, bookedSlot.hour),
+        date: bookedSlot.date,
+        hour: bookedSlot.hour,
+        location: bookedSlot.location,
+        name: name,
+        createdAt: new Date().toISOString()
+      };
+
+      if (!sheetsUrl) {
+        bookings.push(item);
+        saveLocalBookings();
+        render();
+        bookingSaved(bookedSlot);
+        return;
+      }
+
+      setSync('Zapisywanie...', false);
+      var data = await api({ action: 'add', booking: item });
+      if (data && Array.isArray(data.bookings)) { setBookings(data.bookings); render(); }
+      if (data && data.ok) {
+        setSync('Połączono', false);
+        bookingSaved(bookedSlot);
+      } else {
+        alert('Rezerwacja NIE została zapisana: ' + ((data && data.error) || 'błąd serwera'));
+        setSync('Błąd zapisu', true);
+      }
+    } catch (e) {
+      alert('Brak połączenia – rezerwacja NIE została zapisana. Spróbuj ponownie.');
+      setSync('Brak połączenia', true);
+    } finally {
+      busy = false;
+      renderSelectedInfo();
+      if (!bookBtnEl.classList.contains('saved')) bookBtnEl.textContent = 'Rezerwuję';
+    }
+  }
+
+  $('prevWeek').addEventListener('click', function () { currentMonday.setDate(currentMonday.getDate() - 7); selectedSlot = null; render(); });
+  $('nextWeek').addEventListener('click', function () { currentMonday.setDate(currentMonday.getDate() + 7); selectedSlot = null; render(); });
+  $('viewGridBtn').addEventListener('click', function (e) { viewMode = 'grid'; e.target.classList.add('active'); $('viewOverviewBtn').classList.remove('active'); render(); });
+  $('viewOverviewBtn').addEventListener('click', function (e) { viewMode = 'overview'; e.target.classList.add('active'); $('viewGridBtn').classList.remove('active'); render(); });
+  $('todayBtn').addEventListener('click', function () {
+    currentMonday = getMonday(new Date());
+    selectedSlot = null;
+    dayIdx = defaultDayIdx();
+    mainEl.scrollTop = 0;
+    render();
+    var t = mainEl.querySelector('th.today');
+    if (t && t.scrollIntoView) t.scrollIntoView({ inline: 'center', block: 'nearest' });
+    syncFromSheets(false);
+  });
+  $('refreshBtn').addEventListener('click', function () { syncFromSheets(false); });
+  bookBtnEl.addEventListener('click', handleBook);
+  nameInputEl.addEventListener('keydown', function (e) { if (e.key === 'Enter') handleBook(); });
+
+  window.addEventListener('resize', function () {
+    var m = isMobile();
+    if (m !== lastMobile) { lastMobile = m; render(); }
+  });
+
+  document.addEventListener('visibilitychange', function () {
+    if (document.visibilityState === 'visible') syncFromSheets(true);
+  });
+
+  var adminModal = $('adminModal'), pinStep = $('pinStep'), adminPanel = $('adminPanel');
+  var pinInput = $('pinInput'), pinError = $('pinError'), sheetsUrlInput = $('sheetsUrlInput'), adminStatus = $('adminStatus');
+
+  $('adminBtn').addEventListener('click', function () {
+    pinError.textContent = '';
+    adminStatus.textContent = '';
+    sheetsUrlInput.value = sheetsUrl;
+    pinStep.style.display = isAdmin ? 'none' : 'block';
+    adminPanel.style.display = isAdmin ? 'flex' : 'none';
+    pinInput.value = '';
+    adminModal.classList.add('open');
+    if (!isAdmin) pinInput.focus();
+  });
+  function closeModal() { adminModal.classList.remove('open'); }
+  $('closeAdminBtn1').addEventListener('click', closeModal);
+  $('closeAdminBtn2').addEventListener('click', closeModal);
+  pinInput.addEventListener('keydown', function (e) { if (e.key === 'Enter') $('unlockAdminBtn').click(); });
+
+  $('unlockAdminBtn').addEventListener('click', async function () {
+    var pin = pinInput.value.trim();
+    if (!pin && sheetsUrl) { pinError.textContent = 'Podaj PIN.'; return; }
+    if (!sheetsUrl) {
+      isAdmin = true;
+      pinStep.style.display = 'none';
+      adminPanel.style.display = 'flex';
+      render();
+      return;
+    }
+    pinError.textContent = 'Sprawdzanie...';
+    try {
+      var data = await api({ action: 'auth', pin: pin });
+      if (data && data.ok) {
+        isAdmin = true;
+        adminPin = pin;
+        pinError.textContent = '';
+        pinStep.style.display = 'none';
+        adminPanel.style.display = 'flex';
+        render();
+      } else pinError.textContent = 'Nieprawidłowy PIN.';
+    } catch (e) { pinError.textContent = 'Brak połączenia z serwerem.'; }
+  });
+
+  $('logoutAdminBtn').addEventListener('click', function () { isAdmin = false; adminPin = ''; closeModal(); render(); });
+  $('saveSheetsBtn').addEventListener('click', function () {
+    sheetsUrl = sheetsUrlInput.value.trim();
+    safeSet(SHEETS_KEY, sheetsUrl);
+    adminStatus.textContent = sheetsUrl ? 'Zapisano link arkusza.' : 'Wyczyszczono link (tryb lokalny).';
+    syncFromSheets(false);
+  });
+
+  render();
+  syncFromSheets(false);
+})();
+</script>
 </body>
 </html>
