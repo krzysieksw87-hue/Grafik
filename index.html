@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
-<title>Grafik Rezerwacji Terminów</title>
+<title>GRAFIK WÓZKA</title>
 <style>
 :root{
   --bg:#eef3f9;
@@ -32,6 +32,7 @@ html,body{margin:0;padding:0;height:100%;font-family:-apple-system,BlinkMacSyste
 .app{display:flex;flex-direction:column;height:100dvh;max-width:1400px;margin:0 auto}
 .topbar{flex-shrink:0;background:linear-gradient(135deg,#1d4478 0%,#2d63a8 58%,#3a74bd 100%);color:#fff;border-bottom:2px solid rgba(255,255,255,.22);padding:10px 14px;display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px;box-shadow:0 3px 12px rgba(29,68,120,.22)}
 .week-nav,.controls-row{display:flex;align-items:center;gap:8px}
+.brand-title{flex:1;min-width:140px;text-align:center;font-size:clamp(15px,1.9vw,20px);font-weight:900;letter-spacing:1.2px;color:#fff;text-transform:uppercase;text-shadow:0 1px 3px rgba(15,32,53,.3);white-space:nowrap}
 .week-label{font-size:16px;font-weight:700;min-width:148px;text-align:center;color:#fff;letter-spacing:.2px}
 .icon-btn{background:rgba(255,255,255,.16);color:#fff;border:1px solid rgba(255,255,255,.32);border-radius:10px;min-width:40px;height:40px;display:inline-flex;align-items:center;justify-content:center;font-size:18px;font-weight:700;cursor:pointer;touch-action:manipulation;transition:background .15s ease,transform .1s ease}
 .icon-btn:hover{background:rgba(255,255,255,.26)}
@@ -125,6 +126,9 @@ table.schedule thead th.past{background:#f2f5f9;opacity:.84}
 .status-msg{font-size:13px;color:var(--success);min-height:16px}
 .status-msg.err{color:var(--danger)}
 .print-sheet{display:none}
+@media (max-width:920px){
+  .brand-title{order:-1;flex:1 1 100%;font-size:16px;padding-bottom:2px}
+}
 @media (max-width:560px){
   .topbar{padding:8px;gap:6px}
   .week-nav,.controls-row{gap:6px}
@@ -170,6 +174,7 @@ table.schedule thead th.past{background:#f2f5f9;opacity:.84}
     font-size:18px;
     font-weight:800;
     color:#0f2035;
+    letter-spacing:.6px;
   }
   .print-range{
     font-size:14px;
@@ -255,6 +260,7 @@ table.schedule thead th.past{background:#f2f5f9;opacity:.84}
       <button class="icon-btn" id="nextWeek" title="Następny tydzień" aria-label="Następny tydzień">&rsaquo;</button>
       <button class="icon-btn today-btn" id="todayBtn" title="Wróć do dzisiejszej daty">Dziś</button>
     </div>
+    <div class="brand-title">GRAFIK WÓZKA</div>
     <div class="controls-row">
       <div class="seg">
         <button id="viewGridBtn" class="active">Grafik</button>
@@ -581,7 +587,7 @@ table.schedule thead th.past{background:#f2f5f9;opacity:.84}
     var stamp = pad(now.getDate()) + '.' + pad(now.getMonth() + 1) + '.' + now.getFullYear() + ', ' + pad(now.getHours()) + ':' + pad(now.getMinutes());
 
     var html = '<div class="print-head">' +
-      '<h1 class="print-title">Grafik rezerwacji terminów</h1>' +
+      '<h1 class="print-title">GRAFIK WÓZKA</h1>' +
       '<div class="print-range">Tydzień: ' + escHtml(range) + '</div>' +
       '</div>' +
       '<table class="print-table"><thead><tr><th class="p-corner">Godz.</th>';
