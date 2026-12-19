@@ -290,7 +290,7 @@ table.schedule tbody tr:nth-child(even) td.slot-cell.today.has-bookings{backgrou
     <div class="input-row">
       <div class="name-box">
         <div class="name-ghost" id="nameGhost" aria-hidden="true"></div>
-        <input type="text" id="nameInput" class="name-input" placeholder="Imię i nazwisko (Tab uzupełnia)" autocomplete="off" autocorrect="off" spellcheck="false" maxlength="60" />
+        <input type="text" id="nameInput" class="name-input" placeholder="Wybierz godzinę i wpisz imię i nazwisko" autocomplete="off" autocorrect="off" spellcheck="false" maxlength="60" />
       </div>
       <button class="clear-sel-btn" id="clearSelBtn" style="display:none;">Odznacz</button>
       <button class="block-toggle-btn" id="blockToggleBtn" style="display:none;">Zablokuj termin</button>
@@ -941,6 +941,24 @@ table.schedule tbody tr:nth-child(even) td.slot-cell.today.has-bookings{backgrou
     printSheetEl.innerHTML = html;
   }
 
+  function stepMobileDay(delta) {
+    var days = getWeekDays();
+    var nextIdx = dayIdx + delta;
+    if (nextIdx >= days.length) {
+      currentMonday.setDate(currentMonday.getDate() + 7);
+      dayIdx = 0;
+      clearSelection();
+    } else if (nextIdx < 0) {
+      currentMonday.setDate(currentMonday.getDate() - 7);
+      dayIdx = days.length - 1;
+      clearSelection();
+    } else {
+      dayIdx = nextIdx;
+    }
+    render();
+    mainEl.scrollTop = 0;
+  }
+
   function selectSlot(iso, hour, location, additive) {
     var blocked = isSlotBlocked(iso, hour), past = isPastSlot(iso, hour), full = getSlotBookings(iso, hour).length >= MAX_PER_SLOT;
     if (!isAdmin && (past || full || blocked)) return;
@@ -1170,6 +1188,23 @@ table.schedule tbody tr:nth-child(even) td.slot-cell.today.has-bookings{backgrou
       if (pendingSyncAfterEdit && !isUserEditing()) syncFromSheets(true);
     }
   }
+
+  var swipeStartX = 0, swipeStartY = 0, swipeTracking = false;
+  mainEl.addEventListener('touchstart', function (e) {
+    if (!isMobile() || viewMode !== 'grid' || e.touches.length !== 1) { swipeTracking = false; return; }
+    swipeStartX = e.touches[0].clientX;
+    swipeStartY = e.touches[0].clientY;
+    swipeTracking = true;
+  }, { passive: true });
+  mainEl.addEventListener('touchend', function (e) {
+    if (!swipeTracking || !e.changedTouches.length) return;
+    swipeTracking = false;
+    var dx = e.changedTouches[0].clientX - swipeStartX;
+    var dy = e.changedTouches[0].clientY - swipeStartY;
+    if (Math.abs(dx) > 55 && Math.abs(dx) > Math.abs(dy) * 1.3) {
+      stepMobileDay(dx < 0 ? 1 : -1);
+    }
+  }, { passive: true });
 
   mainEl.addEventListener('click', function (e) {
     unlockAudioContext();
