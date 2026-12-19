@@ -152,7 +152,6 @@ table.schedule tbody tr:nth-child(even) td.slot-cell.today.has-bookings{backgrou
 .selected-info{font-size:14px;color:var(--text);font-weight:600;min-height:22px;display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap}
 .muted{color:var(--muted);font-weight:500}
 .warn{color:var(--danger);font-weight:700}
-.multi-hint{font-size:12px;color:var(--accent-dark);background:#e3effc;border:1px solid #a9c7ea;border-radius:999px;padding:2px 9px;font-weight:700}
 .sync-badge{display:inline-flex;align-items:center;gap:7px;padding:3px 10px 3px 8px;border-radius:999px;background:#f1f5f9;border:1px solid #cbd5e1;font-size:13px;font-weight:700;color:var(--muted);white-space:nowrap}
 .sync-led{display:inline-block;width:12px;height:12px;min-width:12px;min-height:12px;border-radius:999px;flex-shrink:0;background:#dc2626;box-shadow:0 0 8px #dc2626}
 .sync-badge.led-ok{color:var(--success);background:#dcfce7;border-color:#86efac}
@@ -1050,13 +1049,13 @@ table.schedule tbody tr:nth-child(even) td.slot-cell.today.has-bookings{backgrou
     var badgeHtml = '<span id="syncBadge" class="sync-badge led-' + syncLed + '"><span class="sync-led"></span><span class="sync-text">' + escHtml(syncState) + '</span></span>';
     var selList = getSelectedList();
     if (!selList.length || !selectedSlot) {
-      selectedInfoEl.innerHTML = '<span class="muted">Wybierz godzinę w grafiku (Ctrl + strzałki lub Ctrl + klik zaznacza kilka)</span>' + badgeHtml;
+      selectedInfoEl.innerHTML = '<span class="muted">Wybierz godzinę i wpisz imię i nazwisko</span>' + badgeHtml;
       bookBtnEl.disabled = true;
       blockToggleBtnEl.style.display = 'none';
       clearSelBtnEl.style.display = 'none';
     } else if (selList.length > 1) {
       var allBlocked = selList.every(function (s) { return isSlotBlocked(s.iso, s.hour); });
-      selectedInfoEl.innerHTML = '<span>Zaznaczono: <b>' + selList.length + '</b> terminów <span class="multi-hint">Ctrl + strzałki</span></span>' + badgeHtml;
+      selectedInfoEl.innerHTML = '<span>Zaznaczono: <b>' + selList.length + '</b> terminów</span>' + badgeHtml;
       bookBtnEl.disabled = true;
       clearSelBtnEl.style.display = 'inline-block';
       if (isAdmin) {
