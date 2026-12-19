@@ -119,22 +119,66 @@ table.schedule thead th.past{background:#f2f5f9;opacity:.84}
 .book-btn.saved{background:var(--success)!important;animation:btnPop .42s cubic-bezier(.22,1,.36,1)}
 .block-toggle-btn{background:#475569;color:#fff;border:none;border-radius:12px;padding:0 14px;font-size:14px;font-weight:700;cursor:pointer;min-height:48px;white-space:nowrap}
 .block-toggle-btn.is-blocked{background:var(--success)}
-@keyframes btnPop{
-  0%{transform:scale(.96)}
-  55%{transform:scale(1.06)}
-  100%{transform:scale(1)}
+.block-toggle-btn:disabled{opacity:.65;cursor:wait}
+@keyframes btnPop{0%{transform:scale(.96)}55%{transform:scale(1.06)}100%{transform:scale(1)}}
+
+/* Wycentrowany, czytelny dymek potwierdzenia na 2,5 minuty */
+.book-toast{
+  position:fixed;
+  left:50%;
+  top:50%;
+  transform:translate(-50%,-50%) scale(.92);
+  opacity:0;
+  pointer-events:none;
+  z-index:250;
+  background:linear-gradient(145deg,#14532d 0%,#15803d 100%);
+  color:#ffffff;
+  border:3px solid #bbf7d0;
+  border-radius:24px;
+  padding:22px 28px;
+  box-shadow:0 22px 60px rgba(15,32,53,.45);
+  display:flex;
+  align-items:center;
+  gap:18px;
+  width:min(92vw,500px);
+  text-align:left;
+  transition:opacity .35s ease,transform .3s cubic-bezier(.22,1,.36,1)
 }
-.book-toast{position:fixed;left:50%;bottom:112px;transform:translate(-50%,16px) scale(.94);opacity:0;pointer-events:none;z-index:250;background:linear-gradient(135deg,#14532d 0%,#15803d 100%);color:#fff;border:2px solid #86efac;border-radius:18px;padding:12px 18px;box-shadow:0 14px 34px rgba(15,32,53,.28);display:flex;align-items:center;gap:12px;max-width:min(92vw,420px);transition:opacity .2s ease,transform .26s cubic-bezier(.22,1,.36,1)}
-.book-toast.show{opacity:1;transform:translate(-50%,0) scale(1)}
-.book-toast-check{width:34px;height:34px;border-radius:999px;background:rgba(255,255,255,.2);border:1.5px solid rgba(255,255,255,.55);display:flex;align-items:center;justify-content:center;font-size:19px;font-weight:900;flex-shrink:0}
+.book-toast.show{
+  opacity:1;
+  transform:translate(-50%,-50%) scale(1)
+}
+.book-toast-check{
+  width:52px;
+  height:52px;
+  border-radius:999px;
+  background:rgba(255,255,255,.22);
+  border:2.5px solid #ffffff;
+  display:flex;
+  align-items:center;
+  justify-content:center;
+  font-size:28px;
+  font-weight:900;
+  flex-shrink:0
+}
 .book-toast.show .book-toast-check{animation:checkBounce .55s cubic-bezier(.22,1,.36,1)}
-@keyframes checkBounce{
-  0%{transform:scale(.4) rotate(-18deg)}
-  60%{transform:scale(1.18) rotate(4deg)}
-  100%{transform:scale(1) rotate(0)}
+@keyframes checkBounce{0%{transform:scale(.4) rotate(-18deg)}60%{transform:scale(1.18) rotate(4deg)}100%{transform:scale(1) rotate(0)}}
+.book-toast-title{
+  font-size:22px;
+  font-weight:900;
+  letter-spacing:.3px;
+  line-height:1.2;
+  color:#ffffff;
+  text-shadow:0 1px 2px rgba(0,0,0,.25)
 }
-.book-toast-title{font-size:14px;font-weight:900;letter-spacing:.3px;line-height:1.2}
-.book-toast-sub{font-size:12px;font-weight:600;color:#dcfce7;margin-top:2px;line-height:1.25}
+.book-toast-sub{
+  font-size:17px;
+  font-weight:700;
+  color:#f0fdf4;
+  margin-top:6px;
+  line-height:1.35
+}
+
 .modal-backdrop{position:fixed;inset:0;background:rgba(15,32,53,.55);backdrop-filter:blur(2px);display:none;align-items:center;justify-content:center;padding:16px;z-index:100}
 .modal-backdrop.open{display:flex}
 .modal{width:100%;max-width:440px;max-height:100%;overflow:auto;background:var(--panel);border:1px solid var(--border);border-radius:16px;padding:18px;display:flex;flex-direction:column;gap:12px;box-shadow:0 12px 32px rgba(15,32,53,.18)}
@@ -148,26 +192,20 @@ table.schedule thead th.past{background:#f2f5f9;opacity:.84}
 .status-msg{font-size:13px;color:var(--success);min-height:16px}
 .status-msg.err{color:var(--danger)}
 .print-sheet{display:none}
-@media (max-width:920px){
-  .brand-title{order:-1;flex:1 1 100%;font-size:16px;padding-bottom:2px}
-}
+@media (max-width:920px){.brand-title{order:-1;flex:1 1 100%;font-size:16px;padding-bottom:2px}}
 @media (max-width:560px){
-  .topbar{padding:8px;gap:6px}
-  .week-nav,.controls-row{gap:6px}
-  .week-label{min-width:0;font-size:14px;padding:0 2px}
-  .icon-btn{min-width:38px;height:38px}
-  .today-btn{padding:0 10px;font-size:13px}
-  .seg button{padding:6px 9px;font-size:13px}
+  .topbar{padding:8px;gap:6px}.week-nav,.controls-row{gap:6px}.week-label{min-width:0;font-size:14px;padding:0 2px}
+  .icon-btn{min-width:38px;height:38px}.today-btn{padding:0 10px;font-size:13px}.seg button{padding:6px 9px;font-size:13px}
+  .book-toast{padding:18px 20px;gap:14px}
+  .book-toast-title{font-size:19px}
+  .book-toast-sub{font-size:15px}
 }
-@media (max-height:480px){
-  .bottom-bar{padding-top:6px;padding-bottom:calc(6px + env(safe-area-inset-bottom))}
-  .name-input{padding:8px 12px}.book-btn,.block-toggle-btn{min-height:40px}
-}
+@media (max-height:480px){.bottom-bar{padding-top:6px;padding-bottom:calc(6px + env(safe-area-inset-bottom))}.name-input{padding:8px 12px}.book-btn,.block-toggle-btn{min-height:40px}}
 @page{size:A4 landscape;margin:7mm}
 @media print{
-  html,body{height:auto!important;overflow:visible!important;background:#eef3f9!important;color:#0f2035!important;-webkit-print-color-adjust:exact!important;print-color-adjust:exact!important;color-adjust:exact!important}
+  html,body{height:auto!important;overflow:visible!important;background:#eef3f9!important;color:#0f2035!important;-webkit-print-color-adjust:exact!important;print-color-adjust:exact!important}
   .app,.modal-backdrop,.book-toast{display:none!important}
-  .print-sheet{display:block!important;width:100%;font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif}
+  .print-sheet{display:block!important;width:100%}
   .print-head{display:flex;align-items:center;justify-content:space-between;gap:14px;background:linear-gradient(135deg,#1d4478 0%,#2d63a8 58%,#3a74bd 100%)!important;color:#fff!important;border-radius:12px;padding:9px 14px;margin-bottom:8px}
   .print-title{margin:0;font-size:19px;font-weight:900;letter-spacing:1.1px;text-transform:uppercase;color:#fff!important}
   .print-range{font-size:13px;font-weight:800;background:rgba(255,255,255,.18)!important;border:1px solid rgba(255,255,255,.35);border-radius:999px;padding:4px 12px;color:#fff!important}
@@ -175,7 +213,7 @@ table.schedule thead th.past{background:#f2f5f9;opacity:.84}
   .print-table th,.print-table td{border-right:1px solid #c9d7e8;border-bottom:1px solid #c9d7e8;padding:3px 4px;vertical-align:top}
   .print-table th:last-child,.print-table td:last-child{border-right:none}
   .print-table tbody tr:last-child td{border-bottom:none}
-  .print-table thead th{background:#ffffff!important;text-align:center;padding:5px 3px;border-bottom:2px solid #2d63a8!important}
+  .print-table thead th{background:#fff!important;text-align:center;padding:5px 3px;border-bottom:2px solid #2d63a8!important}
   .print-table thead th.p-today{background:linear-gradient(180deg,#e9f2fe 0%,#d7e8fc 100%)!important;border-bottom:3px solid #1d4478!important}
   .print-table th.p-corner{width:50px;font-size:11px;font-weight:800;vertical-align:middle;color:#49607a!important;background:#f5f9fe!important}
   .print-table td.p-time{width:50px;background:#e5eef9!important;font-size:11.5px;font-weight:800;text-align:center;vertical-align:middle;color:#1d4478!important}
@@ -222,7 +260,8 @@ table.schedule thead th.past{background:#f2f5f9;opacity:.84}
   <footer class="bottom-bar">
     <div class="selected-info" id="selectedInfo"></div>
     <div class="input-row">
-      <input type="text" id="nameInput" class="name-input" placeholder="Imię i nazwisko" autocomplete="name" maxlength="60" />
+      <input type="text" id="nameInput" class="name-input" list="allowedNamesList" placeholder="Wybierz lub wpisz osobę z listy" autocomplete="off" maxlength="60" />
+      <datalist id="allowedNamesList"></datalist>
       <button class="block-toggle-btn" id="blockToggleBtn" style="display:none;">Zablokuj termin</button>
       <button class="book-btn" id="bookBtn">Rezerwuję</button>
     </div>
@@ -232,7 +271,7 @@ table.schedule thead th.past{background:#f2f5f9;opacity:.84}
 <div class="book-toast" id="bookToast" role="status" aria-live="polite">
   <div class="book-toast-check" aria-hidden="true">&#10003;</div>
   <div>
-    <div class="book-toast-title">Termin zarezerwowany!</div>
+    <div class="book-toast-title">Rezerwacja potwierdzona!</div>
     <div class="book-toast-sub" id="bookToastSub"></div>
   </div>
 </div>
@@ -259,7 +298,7 @@ table.schedule thead th.past{background:#f2f5f9;opacity:.84}
         <input type="url" id="sheetsUrlInput" placeholder="https://script.google.com/macros/s/.../exec" />
       </div>
       <div class="status-msg" id="adminStatus"></div>
-      <div style="font-size:13px;color:var(--muted);">Tryb admina jest aktywny: przycisk <b>×</b> przy wpisie usuwa od razu, a po zaznaczeniu godziny możesz ją ręcznie <b>zablokować / odblokować</b> przyciskiem na dole.</div>
+      <div style="font-size:13px;color:var(--muted);">Tryb admina: <b>×</b> usuwa od razu bez potwierdzenia; przycisk na dole blokuje/odblokowuje wybrany termin.</div>
       <div class="modal-actions">
         <button class="btn-sec" id="logoutAdminBtn">Wyłącz tryb admina</button>
         <button class="btn-pri" id="saveSheetsBtn">Zapisz link</button>
@@ -276,6 +315,16 @@ table.schedule thead th.past{background:#f2f5f9;opacity:.84}
   var SHEETS_KEY = 'grafik_sheets_url_v5';
   var DEFAULT_SHEETS_URL = 'https://script.google.com/macros/s/AKfycbxw_7pZbWo2YUTUB00My3hIdvMe5r2DBRWWGZHC1pT5eOiXxV8yzuhZUkb3-9cGhZPkJA/exec';
   var MAX_PER_SLOT = 2;
+  var TOAST_DURATION_MS = 150000; // 2,5 minuty
+
+  // TU WPISZ DOZWOLONE OSOBY (tylko osoby z tej listy mogą zostać zarezerwowane)
+  var ALLOWED_NAMES = [
+    'Jan Kowalski',
+    'Anna Nowak',
+    'Piotr Zieliński',
+    'Maria Wiśniewska'
+  ];
+
   var HOURS = ['08:00','09:00','10:00','11:00','12:00','13:00','14:00','15:00','16:00','17:00','18:00'];
   var DAY_NAMES = ['Poniedziałek','Wtorek','Środa','Czwartek','Piątek','Sobota'];
   var DAY_SHORT = ['Pn','Wt','Śr','Cz','Pt','So'];
@@ -292,6 +341,25 @@ table.schedule thead th.past{background:#f2f5f9;opacity:.84}
   function isMobile() { return window.matchMedia('(max-width: 759px)').matches; }
   function escHtml(s) {
     return String(s || '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+  }
+  function nameKey(n) { return String(n || '').trim().replace(/\s+/g, ' ').toLocaleLowerCase('pl-PL'); }
+
+  var allowedMap = {};
+  ALLOWED_NAMES.forEach(function (n) {
+    var clean = String(n || '').trim().replace(/\s+/g, ' ');
+    if (clean) allowedMap[nameKey(clean)] = clean;
+  });
+
+  function resolveAllowedName(input) {
+    var k = nameKey(input);
+    return allowedMap[k] || '';
+  }
+
+  var dl = $('allowedNamesList');
+  if (dl) {
+    dl.innerHTML = Object.keys(allowedMap).map(function (k) {
+      return '<option value="' + escHtml(allowedMap[k]) + '"></option>';
+    }).join('');
   }
 
   function isPastSlot(iso, hour) {
@@ -406,11 +474,6 @@ table.schedule thead th.past{background:#f2f5f9;opacity:.84}
     } catch (e) { return []; }
   }
 
-  function normalizeName(input) {
-    return String(input || '').trim().replace(/\s+/g, ' ').split(' ').filter(Boolean)
-      .map(function (p) { return p.charAt(0).toLocaleUpperCase('pl-PL') + p.slice(1).toLocaleLowerCase('pl-PL'); }).join(' ');
-  }
-
   var currentMonday = getMonday(new Date());
   var viewMode = 'grid';
   var selectedSlot = null;
@@ -418,6 +481,8 @@ table.schedule thead th.past{background:#f2f5f9;opacity:.84}
   var adminPin = '';
   var busy = false;
   var syncing = false;
+  var blockBusy = false;
+  var blockSeq = 0;
   var bookings = loadLocalBookings();
   var blockedSlots = loadLocalBlocks();
   var sheetsUrl = (safeGet(SHEETS_KEY) || DEFAULT_SHEETS_URL).trim();
@@ -534,15 +599,18 @@ table.schedule thead th.past{background:#f2f5f9;opacity:.84}
 
   async function syncFromSheets(silent) {
     if (!sheetsUrl) { setSync('Tryb lokalny', 'off'); return; }
-    if (syncing) return;
+    if (syncing || blockBusy) return;
     syncing = true;
+    var seqAtStart = blockSeq;
     try {
       if (!silent) setSync('Ładowanie...', 'err');
       var res = await fetchWithTimeout(sheetsUrl, { method: 'GET', cache: 'no-store' }, 12000);
       var data = await parseJsonResponse(res);
       if (data && data.ok && Array.isArray(data.bookings)) {
         setBookings(data.bookings);
-        if (Array.isArray(data.blocked)) setBlockedSlots(data.blocked);
+        if (Array.isArray(data.blocked) && seqAtStart === blockSeq && !blockBusy) {
+          setBlockedSlots(data.blocked);
+        }
         if (!isAdmin && selectedSlot && isSlotBlocked(selectedSlot.iso, selectedSlot.hour)) {
           selectedSlot = null;
         }
@@ -559,10 +627,12 @@ table.schedule thead th.past{background:#f2f5f9;opacity:.84}
   }
 
   async function toggleBlockSelectedSlot() {
-    if (!isAdmin || !selectedSlot) return;
+    if (!isAdmin || !selectedSlot || blockBusy) return;
     var key = slotKey(selectedSlot.iso, selectedSlot.hour);
     var currentlyBlocked = isSlotBlocked(selectedSlot.iso, selectedSlot.hour);
     var backup = blockedSlots.slice();
+    var mySeq = ++blockSeq;
+    blockBusy = true;
 
     if (currentlyBlocked) {
       blockedSlots = blockedSlots.filter(function (k) { return k !== key; });
@@ -572,9 +642,13 @@ table.schedule thead th.past{background:#f2f5f9;opacity:.84}
     saveLocalBlocks();
     render();
 
-    if (!sheetsUrl) return;
+    if (!sheetsUrl) {
+      blockBusy = false;
+      updateBottomBar();
+      return;
+    }
+
     try {
-      setSync('Synchronizacja...', 'err');
       var data = await api({
         action: currentlyBlocked ? 'unblock' : 'block',
         date: selectedSlot.iso,
@@ -582,23 +656,29 @@ table.schedule thead th.past{background:#f2f5f9;opacity:.84}
         pin: adminPin
       });
       if (data && data.ok) {
-        if (Array.isArray(data.blocked)) setBlockedSlots(data.blocked);
-        render();
+        if (Array.isArray(data.blocked) && mySeq === blockSeq) {
+          setBlockedSlots(data.blocked);
+        }
         setSync('Połączono', 'ok');
       } else {
-        blockedSlots = backup;
-        saveLocalBlocks();
+        if (mySeq === blockSeq) {
+          blockedSlots = backup;
+          saveLocalBlocks();
+        }
         if (data && data.error === 'unauthorized') { isAdmin = false; adminPin = ''; }
-        render();
         setSync('Błąd blokady', 'err');
         alert('Nie zapisano blokady: ' + ((data && data.error) || 'błąd serwera'));
       }
     } catch (e) {
-      blockedSlots = backup;
-      saveLocalBlocks();
-      render();
+      if (mySeq === blockSeq) {
+        blockedSlots = backup;
+        saveLocalBlocks();
+      }
       setSync('Brak połączenia', 'off');
       alert('Brak połączenia – zmiana blokady nie została zapisana w arkuszu.');
+    } finally {
+      blockBusy = false;
+      render();
     }
   }
 
@@ -609,7 +689,6 @@ table.schedule thead th.past{background:#f2f5f9;opacity:.84}
     render();
     if (!sheetsUrl) return;
     try {
-      setSync('Synchronizacja...', 'err');
       var data = await api({ action: 'delete', id: id, pin: adminPin });
       if (data && data.ok) {
         if (Array.isArray(data.bookings)) setBookings(data.bookings);
@@ -632,12 +711,13 @@ table.schedule thead th.past{background:#f2f5f9;opacity:.84}
     }
   }
 
-  function showToast(subText) {
+  function showToast(item) {
     if (!bookToastEl) return;
-    bookToastSubEl.textContent = subText || '';
+    var locText = item.location ? ' • ' + item.location : '';
+    bookToastSubEl.textContent = item.name + ' — ' + item.date + ', godz. ' + item.hour + locText;
     bookToastEl.classList.add('show');
     if (toastTimer) clearTimeout(toastTimer);
-    toastTimer = setTimeout(function () { bookToastEl.classList.remove('show'); }, 2800);
+    toastTimer = setTimeout(function () { bookToastEl.classList.remove('show'); }, TOAST_DURATION_MS);
   }
 
   function buildPrintSheet() {
@@ -829,7 +909,8 @@ table.schedule thead th.past{background:#f2f5f9;opacity:.84}
 
       if (isAdmin) {
         blockToggleBtnEl.style.display = 'inline-block';
-        blockToggleBtnEl.textContent = blocked ? 'Odblokuj termin' : 'Zablokuj termin';
+        blockToggleBtnEl.disabled = blockBusy;
+        blockToggleBtnEl.textContent = blockBusy ? 'Zapisywanie...' : (blocked ? 'Odblokuj termin' : 'Zablokuj termin');
         blockToggleBtnEl.classList.toggle('is-blocked', blocked);
       } else {
         blockToggleBtnEl.style.display = 'none';
@@ -857,9 +938,9 @@ table.schedule thead th.past{background:#f2f5f9;opacity:.84}
       alert('Ten termin został zablokowany przez administratora.');
       return;
     }
-    var name = normalizeName(nameInputEl.value);
-    if (name.length < 3) {
-      alert('Wpisz imię i nazwisko.');
+    var resolvedName = resolveAllowedName(nameInputEl.value);
+    if (!resolvedName) {
+      alert('Wybierz imię i nazwisko z listy dozwolonych osób.');
       nameInputEl.focus();
       return;
     }
@@ -876,7 +957,7 @@ table.schedule thead th.past{background:#f2f5f9;opacity:.84}
       date: selectedSlot.iso,
       hour: selectedSlot.hour,
       location: selectedSlot.location,
-      name: name,
+      name: resolvedName,
       createdAt: new Date().toISOString(),
       pending: !!sheetsUrl
     };
@@ -886,7 +967,7 @@ table.schedule thead th.past{background:#f2f5f9;opacity:.84}
 
     if (!sheetsUrl) {
       nameInputEl.value = '';
-      showToast(item.date + ', ' + item.hour + ' — ' + item.name);
+      showToast(item);
       busy = false;
       updateBottomBar();
       return;
@@ -898,11 +979,11 @@ table.schedule thead th.past{background:#f2f5f9;opacity:.84}
       if (data && data.ok) {
         item.pending = false;
         if (Array.isArray(data.bookings)) setBookings(data.bookings);
-        if (Array.isArray(data.blocked)) setBlockedSlots(data.blocked);
+        if (Array.isArray(data.blocked) && !blockBusy) setBlockedSlots(data.blocked);
         nameInputEl.value = '';
         bookBtnEl.classList.add('saved');
         setTimeout(function () { bookBtnEl.classList.remove('saved'); }, 700);
-        showToast(item.date + ', ' + item.hour + ' — ' + item.name);
+        showToast(item);
         setSync('Połączono', 'ok');
       } else {
         bookings = bookings.filter(function (b) { return b.id !== item.id; });
@@ -925,7 +1006,7 @@ table.schedule thead th.past{background:#f2f5f9;opacity:.84}
     var delBtn = e.target.closest('[data-del-id]');
     if (delBtn) {
       e.stopPropagation();
-      if (isAdmin && confirm('Usunąć ten wpis?')) deleteBooking(delBtn.getAttribute('data-del-id'));
+      if (isAdmin) deleteBooking(delBtn.getAttribute('data-del-id'));
       return;
     }
     var chip = e.target.closest('[data-day-idx]');
