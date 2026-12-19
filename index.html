@@ -285,7 +285,7 @@ table.schedule thead th.past{background:#f2f5f9;opacity:.84}
   var DEFAULT_SHEETS_URL = 'https://script.google.com/macros/s/AKfycbxw_7pZbWo2YUTUB00My3hIdvMe5r2DBRWWGZHC1pT5eOiXxV8yzuhZUkb3-9cGhZPkJA/exec';
   var MAX_PER_SLOT = 2;
   var TOAST_DURATION_MS = 2500;
-  var AUTO_SYNC_MS = 60000;
+  var AUTO_SYNC_MS = 30000;
 
   var HOURS = ['08:00','09:00','10:00','11:00','12:00','13:00','14:00','15:00','16:00','17:00','18:00'];
   var DAY_NAMES = ['Poniedziałek','Wtorek','Środa','Czwartek','Piątek','Sobota'];
@@ -588,6 +588,7 @@ table.schedule thead th.past{background:#f2f5f9;opacity:.84}
   var syncing = false;
   var blockBusy = false;
   var blockSeq = 0;
+  var pendingSyncAfterEdit = false;
   var bookings = loadLocalBookings();
   var blockedSlots = loadLocalBlocks();
   var sheetsUrl = (safeGet(SHEETS_KEY) || DEFAULT_SHEETS_URL).trim();
@@ -606,6 +607,13 @@ table.schedule thead th.past{background:#f2f5f9;opacity:.84}
   function saveLocalBookings() { safeSet(STORAGE_KEY, JSON.stringify(bookings)); }
   function saveLocalBlocks() { safeSet(BLOCKS_KEY, JSON.stringify(blockedSlots)); }
   function isSlotBlocked(iso, hour) { return blockedSlots.indexOf(slotKey(iso, hour)) !== -1; }
+
+  function isUserEditing() {
+    var modalOpen = $('adminModal') && $('adminModal').classList.contains('open');
+    var hasDraft = nameInputEl && nameInputEl.value.trim().length > 0;
+    var inputFocused = nameInputEl && document.activeElement === nameInputEl;
+    return !!(modalOpen || hasDraft || inputFocused || busy || blockBusy);
+  }
 
   function setBookings(list) {
     if (!Array.isArray(list)) return;
@@ -699,7 +707,12 @@ table.schedule thead th.past{background:#f2f5f9;opacity:.84}
 
   async function syncFromSheets(silent) {
     if (!sheetsUrl) { setSync('Tryb lokalny', 'off'); return; }
-    if (syncing || blockBusy) return;
+    if (syncing) return;
+    if (silent && (isUserEditing() || document.hidden)) {
+      pendingSyncAfterEdit = true;
+      return;
+    }
+    pendingSyncAfterEdit = false;
     syncing = true;
     var seqAtStart = blockSeq;
     try {
@@ -1029,6 +1042,7 @@ table.schedule thead th.past{background:#f2f5f9;opacity:.84}
         if (Array.isArray(data && data.allowed)) applyAllowedList(data.allowed, true);
         setSync('Błąd zapisu', 'err');
         alert('Nie zapisano: ' + ((data && data.error) || 'termin niedostępny lub błąd serwera'));
+        syncFromSheets(true);
       }
     } catch (e) {
       bookings = bookings.filter(function (b) { return b.id !== item.id; });
@@ -1038,6 +1052,7 @@ table.schedule thead th.past{background:#f2f5f9;opacity:.84}
     } finally {
       busy = false;
       render();
+      if (pendingSyncAfterEdit && !isUserEditing()) syncFromSheets(true);
     }
   }
 
@@ -1061,6 +1076,11 @@ table.schedule thead th.past{background:#f2f5f9;opacity:.84}
   bookBtnEl.addEventListener('click', handleBook);
   blockToggleBtnEl.addEventListener('click', toggleBlockSelectedSlot);
   nameInputEl.addEventListener('keydown', function (e) { if (e.key === 'Enter') handleBook(); });
+  nameInputEl.addEventListener('blur', function () {
+    setTimeout(function () {
+      if (pendingSyncAfterEdit && !isUserEditing()) syncFromSheets(true);
+    }, 150);
+  });
 
   function openAdmin() {
     $('adminModal').classList.add('open');
@@ -1070,7 +1090,10 @@ table.schedule thead th.past{background:#f2f5f9;opacity:.84}
     $('adminPanel').style.display = isAdmin ? 'flex' : 'none';
     if (!isAdmin) $('pinInput').focus();
   }
-  function closeAdmin() { $('adminModal').classList.remove('open'); }
+  function closeAdmin() {
+    $('adminModal').classList.remove('open');
+    if (pendingSyncAfterEdit && !isUserEditing()) syncFromSheets(true);
+  }
 
   $('adminBtn').addEventListener('click', openAdmin);
   $('closeAdminBtn1').addEventListener('click', closeAdmin);
@@ -1097,6 +1120,12 @@ table.schedule thead th.past{background:#f2f5f9;opacity:.84}
     syncFromSheets(false);
   });
 
+  document.addEventListener('visibilitychange', function () {
+    if (!document.hidden && !isUserEditing()) syncFromSheets(true);
+  });
+  window.addEventListener('focus', function () {
+    if (!isUserEditing()) syncFromSheets(true);
+  });
   window.addEventListener('resize', function () { var m = isMobile(); if (m !== lastMobile) { lastMobile = m; render(); } });
 
   render();
