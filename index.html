@@ -386,6 +386,22 @@ table.schedule tbody tr:nth-child(even) td.slot-cell.today.has-bookings{backgrou
     if (!ka || !kb) return false;
     return ka === kb;
   }
+  function flipName(n) {
+    var clean = cleanFullName(n);
+    var parts = clean.split(' ');
+    if (parts.length < 2) return clean;
+    return parts.slice(1).join(' ') + ' ' + parts[0];
+  }
+  function formatImieNazwisko(n) {
+    var clean = cleanFullName(n);
+    if (!clean) return '';
+    return clean.split(' ').map(function (part) {
+      return part.split('-').map(function (seg) {
+        if (!seg) return '';
+        return seg.charAt(0).toLocaleUpperCase('pl-PL') + seg.slice(1).toLocaleLowerCase('pl-PL');
+      }).join('-');
+    }).join(' ');
+  }
 
   var allowedNames = [], allowedMap = {}, allowedLoadedFromSheet = false;
   var pinVerifying = false;
@@ -411,8 +427,10 @@ table.schedule tbody tr:nth-child(even) td.slot-cell.today.has-bookings{backgrou
     if (!val || !allowedNames.length) return '';
     var low = val.toLocaleLowerCase('pl-PL');
     for (var i = 0; i < allowedNames.length; i++) {
-      var n = allowedNames[i];
-      if (n.length > val.length && n.toLocaleLowerCase('pl-PL').indexOf(low) === 0) return n;
+      var candidate = formatImieNazwisko(allowedNames[i]);
+      if (candidate.length > val.length && candidate.toLocaleLowerCase('pl-PL').indexOf(low) === 0) {
+        return candidate;
+      }
     }
     return '';
   }
@@ -438,9 +456,18 @@ table.schedule tbody tr:nth-child(even) td.slot-cell.today.has-bookings{backgrou
     var clean = cleanFullName(input);
     if (!clean) return '';
     if (allowedNames.length > 0) {
-      return allowedMap[canonicalNameKey(clean)] || '';
+      var direct = allowedMap[canonicalNameKey(clean)];
+      if (direct) return formatImieNazwisko(direct);
+      var flipped = flipName(clean);
+      var rev = allowedMap[canonicalNameKey(flipped)];
+      if (rev) {
+        var parts = cleanFullName(rev).split(' ');
+        if (parts.length === 2) return formatImieNazwisko(parts[1] + ' ' + parts[0]);
+        return formatImieNazwisko(rev);
+      }
+      return '';
     }
-    return sheetsUrl && allowedLoadedFromSheet ? '' : clean;
+    return sheetsUrl && allowedLoadedFromSheet ? '' : formatImieNazwisko(clean);
   }
 
   var audioCtx = null, chimeWavUrl = null;
@@ -565,7 +592,7 @@ table.schedule tbody tr:nth-child(even) td.slot-cell.today.has-bookings{backgrou
     var m = id.match(/^b_(\d{4}-\d{2}-\d{2})_(\d{2})-(\d{2})_/);
     var date = m ? m[1] : normalizeDate(b.date, createdAt);
     var hour = m ? (m[2] + ':' + m[3]) : normalizeHour(b.hour);
-    var name = cleanFullName(b.name);
+    var name = formatImieNazwisko(b.name);
     if (!date || !hour || !name) return null;
     return { id: id, date: date, hour: hour, location: String(b.location || '').trim(), name: name, createdAt: createdAt, pending: !!b.pending };
   }
