@@ -21,6 +21,7 @@
     .day { background: #fff; border: 1px solid #dbe2ea; border-radius: 10px; padding: 10px; }
     .day h3 { margin: 0 0 8px; font-size: 15px; }
     .slot { display: flex; flex-direction: column; gap: 4px; padding: 8px; border-top: 1px solid #eef2f6; }
+    .slot.blocked { background: #fef2f2; }
     .slot-row { display: flex; gap: 6px; align-items: center; }
     .slot-row input, .slot-row select { flex: 1; padding: 6px; border: 1px solid #cbd5e1; border-radius: 6px; }
     .status { min-height: 20px; margin-bottom: 10px; font-size: 14px; font-weight: 600; }
@@ -54,6 +55,7 @@
     let isAdmin = false;
     let currentMonday = getClampedMonday(new Date());
     let currentState = null;
+    let currentBlocked = [];
     const posterFilters = { cmentarz: '', netto: '' };
 
     const SoundFX = (() => {
@@ -144,9 +146,9 @@
         data = JSON.parse(text);
       } catch (_) {
         if (res.status === 404) {
-          throw new Error('HTTP 404: Zły lub usunięty adres Web App. Skopiuj aktualny link /exec z Wdróż → Zarządzaj wdrożeniami.');
+          throw new Error('HTTP 404: Zły lub usunięty adres Web App.');
         }
-        throw new Error(`API nie zwróciło JSON-a (HTTP ${res.status}). Sprawdź dostęp Web App: Wszyscy.`);
+        throw new Error(`API nie zwróciło JSON-a (HTTP ${res.status}).`);
       }
       if (!res.ok || !data.ok) {
         throw new Error(data.error || `Błąd odczytu (HTTP ${res.status})`);
@@ -163,16 +165,14 @@
         body: JSON.stringify(payload)
       });
       const text = await res.text();
-      let data;
       try {
-        data = JSON.parse(text);
+        return JSON.parse(text);
       } catch (_) {
         if (res.status === 404) {
           throw new Error('HTTP 404: Zły lub usunięty adres Web App.');
         }
         throw new Error(`API nie zwróciło JSON-a (HTTP ${res.status}).`);
       }
-      return data;
     }
 
     async function loadWeek(mondayIso) {
@@ -180,7 +180,24 @@
       setStatus('Ładowanie grafiku...', false);
       try {
         const data = await apiGet(`${API_URL.trim()}?action=state&weekStart=${encodeURIComponent(currentMonday)}`);
-        currentState = data.state;
+        currentBlocked = Array.isArray(data.blocked) ? data.blocked : [];
+        if (data.state) {
+          currentState = data.state;
+        } else {
+          const days = [];
+          const base = parseIsoLocal(currentMonday);
+          for (let i = 0; i < 6; i++) {
+            days.push(toIso(new Date(base.getFullYear(), base.getMonth(), base.getDate() + i)));
+          }
+          currentState = {
+            weekStart: currentMonday,
+            weekEnd: days[days.length - 1],
+            days,
+            bookings: Array.isArray(data.bookings) ? data.bookings : [],
+            postersByLocation: { cmentarz: [], netto: [] },
+            selectedPosters: { cmentarz: null, netto: null }
+          };
+        }
         renderAll();
         setStatus('', false);
       } catch (e) {
@@ -287,25 +304,30 @@
     function renderSchedule() {
       const grid = document.getElementById('scheduleGrid');
       const bookings = currentState.bookings || [];
+      const blockedSet = new Set(currentBlocked);
 
       grid.innerHTML = currentState.days.map(dateIso => {
         const dow = DAY_NAMES[parseIsoLocal(dateIso).getDay()];
         const slotsHtml = HOURS.map(hour => {
+          const slotKey = `${dateIso}|${hour}`;
+          const isBlocked = blockedSet.has(slotKey);
           const inSlot = bookings.filter(b => b.date === dateIso && b.hour === hour);
-          const namesText = inSlot.length
-            ? inSlot.map(b => `${escapeHtml(b.name)} [${escapeHtml(b.location)}]`).join(', ')
-            : 'Wolne (0/2)';
+          const namesText = isBlocked
+            ? 'Zablokowane'
+            : (inSlot.length
+              ? inSlot.map(b => `${escapeHtml(b.name)} [${escapeHtml(b.location)}]`).join(', ')
+              : 'Wolne (0/2)');
 
           return `
-            <div class="slot">
+            <div class="slot ${isBlocked ? 'blocked' : ''}">
               <div><strong>${hour}</strong> — ${namesText}</div>
               <div class="slot-row">
-                <select data-loc="${dateIso}|${hour}">
+                <select data-loc="${slotKey}" ${isBlocked ? 'disabled' : ''}>
                   <option value="cmentarz">cmentarz</option>
                   <option value="netto">netto</option>
                 </select>
-                <input type="text" placeholder="Nazwisko Imię" data-name="${dateIso}|${hour}" />
-                <button class="btn primary" data-add="${dateIso}|${hour}" ${inSlot.length >= 2 ? 'disabled' : ''}>Zapisz</button>
+                <input type="text" placeholder="Nazwisko Imię" data-name="${slotKey}" ${isBlocked ? 'disabled' : ''} />
+                <button class="btn primary" data-add="${slotKey}" ${(isBlocked || inSlot.length >= 2) ? 'disabled' : ''}>Zapisz</button>
               </div>
             </div>
           `;
