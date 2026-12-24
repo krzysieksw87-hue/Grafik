@@ -690,12 +690,15 @@ table.schedule tbody tr:nth-child(even) td.slot-cell.today.has-bookings{backgrou
 
   async function parseJsonResponse(res) {
     var txt = await res.text();
-    try { return JSON.parse(txt); } catch (e) { return { ok: false, error: 'niepoprawna odpowiedź serwera' }; }
+    try { return JSON.parse(txt); } catch (e) {
+      var looksHtml = /<(!DOCTYPE|html|body|form)/i.test(txt);
+      return { ok: false, error: looksHtml ? 'Serwer zwrócił HTML (sprawdź dostęp wdrożenia: Każdy)' : 'niepoprawna odpowiedź serwera' };
+    }
   }
   function fetchWithTimeout(url, opts, ms) {
     var controller = typeof AbortController !== 'undefined' ? new AbortController() : null;
     var timer = controller ? setTimeout(function () { controller.abort(); }, ms || 9000) : null;
-    var merged = Object.assign({}, opts || {});
+    var merged = Object.assign({ redirect: 'follow' }, opts || {});
     if (controller) merged.signal = controller.signal;
     return fetch(url, merged).finally(function () { if (timer) clearTimeout(timer); });
   }
@@ -706,6 +709,7 @@ table.schedule tbody tr:nth-child(even) td.slot-cell.today.has-bookings{backgrou
       try {
         var res = await fetchWithTimeout(sheetsUrl, {
           method: 'POST',
+          redirect: 'follow',
           headers: { 'Content-Type': 'text/plain;charset=utf-8' },
           body: JSON.stringify(payload)
         }, 12000);
@@ -1283,7 +1287,7 @@ table.schedule tbody tr:nth-child(even) td.slot-cell.today.has-bookings{backgrou
       var res = await api({ action: 'verifyPin', pin: pin }, 1);
       if (res && res.ok) { isAdmin = true; adminPin = pin; $('pinInput').value = ''; openAdmin(); render(); }
       else $('pinError').textContent = (res && res.error && res.error !== 'unauthorized') ? res.error : 'Nieprawidłowy kod PIN.';
-    } catch (e) { $('pinError').textContent = 'Błąd połączenia z serwerem.'; }
+    } catch (e) { $('pinError').textContent = 'Błąd połączenia z serwerem (sprawdź /exec i dostęp „Każdy”).'; }
     finally {
       pinVerifying = false;
       $('unlockAdminBtn').disabled = false;
