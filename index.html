@@ -332,10 +332,9 @@ table.schedule tbody tr:nth-child(even) td.slot-cell.today.has-bookings{backgrou
   var STORAGE_KEY = 'grafik_rezerwacji_v5';
   var BLOCKS_KEY = 'grafik_blokady_v5';
   var ALLOWED_KEY = 'grafik_dozwolone_v5';
-  var SHEETS_KEY = 'grafik_sheets_url_v5';
+  var SHEETS_KEY = 'grafik_sheets_url_v6';
   var RETRY_QUEUE_KEY = 'grafik_retry_queue_v5';
-  // Podmień na nowy URL /exec po utworzeniu Nowego wdrożenia w Apps Script
-  var DEFAULT_SHEETS_URL = 'https://script.google.com/macros/s/AKfycbxw_7pZbWo2YUTUB00My3hIdvMe5r2DBRWWGZHC1pT5eOiXxV8yzuhZUkb3-9cGhZPkJA/exec';
+  var DEFAULT_SHEETS_URL = 'https://script.google.com/macros/s/AKfycbwGSHKHjC3lEEYM4sy0TCwQFD-o1er0BgdwZ8EsSUZqBSuZpQvFfSPO1tBSqI6t1SautA/exec';
   var MAX_PER_SLOT = 2;
   var TOAST_DURATION_MS = 2500;
   var AUTO_SYNC_MS = 30000;
@@ -1335,3 +1334,5 @@ table.schedule tbody tr:nth-child(even) td.slot-cell.today.has-bookings{backgrou
 </body>
 </html>
 ```[cite: 1]
+
+Po wklejeniu `index.html` na GitHubie odśwież stronę (najlepiej w karcie incognito) — i pamiętaj, że w Apps Script ten link `/exec` musi pochodzić z wdrożenia, w którym jest już powyższy `Kod.gs` z dostępem **Każdy**.
