@@ -1,414 +1,1351 @@
-<!doctype html>
+<!DOCTYPE html>
 <html lang="pl">
 <head>
-  <meta charset="utf-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1" />
-  <title>GRAFIK WÓZKA</title>
-  <style>
-    body { font-family: system-ui, -apple-system, sans-serif; margin: 0; padding: 16px; background: #f5f6f8; color: #1b1f24; }
-    .wrap { max-width: 980px; margin: 0 auto; }
-    .topbar { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; justify-content: space-between; margin-bottom: 12px; }
-    .btn { padding: 8px 12px; border: 1px solid #cbd5e1; border-radius: 8px; background: #fff; cursor: pointer; font-weight: 600; }
-    .btn.primary { background: #0f4c81; color: #fff; border-color: #0f4c81; }
-    .btn.small { padding: 5px 8px; font-size: 12px; margin-top: 8px; }
-    .posters-bar { display: grid; grid-template-columns: repeat(auto-fit, minmax(290px, 1fr)); gap: 10px; margin-bottom: 14px; }
-    .poster-box { background: #fff; border: 1px solid #dbe2ea; border-radius: 10px; padding: 12px; }
-    .poster-loc { font-size: 12px; text-transform: uppercase; letter-spacing: .04em; color: #64748b; font-weight: 700; }
-    .poster-title { font-size: 16px; font-weight: 700; margin-top: 4px; }
-    .poster-admin { margin-top: 8px; display: flex; flex-direction: column; gap: 6px; }
-    .poster-admin input, .poster-admin select { width: 100%; box-sizing: border-box; padding: 6px 8px; border-radius: 6px; border: 1px solid #cbd5e1; }
-    .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 10px; }
-    .day { background: #fff; border: 1px solid #dbe2ea; border-radius: 10px; padding: 10px; }
-    .day h3 { margin: 0 0 8px; font-size: 15px; }
-    .slot { display: flex; flex-direction: column; gap: 4px; padding: 8px; border-top: 1px solid #eef2f6; }
-    .slot.blocked { background: #fef2f2; }
-    .slot-row { display: flex; gap: 6px; align-items: center; }
-    .slot-row input, .slot-row select { flex: 1; padding: 6px; border: 1px solid #cbd5e1; border-radius: 6px; }
-    .status { min-height: 20px; margin-bottom: 10px; font-size: 14px; font-weight: 600; }
-    .ok { color: #15803d; }
-    .err { color: #b91c1c; }
-  </style>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+<title>GRAFIK WÓZKA</title>
+<style>
+:root{
+  --bg:#eef3f9;
+  --panel:#ffffff;
+  --panel-2:#e5eef9;
+  --border:#c9d7e8;
+  --row-divider:#8eaed4;
+  --text:#0f2035;
+  --muted:#49607a;
+  --accent:#2d63a8;
+  --accent-dark:#1d4478;
+  --accent-soft:#d9e8fa;
+  --today-bg:#e1eefc;
+  --today-border:#2d63a8;
+  --today-tag:#1d4478;
+  --slot-bg:#ffffff;
+  --slot-alt:#f3f7fc;
+  --slot-past:#eef3f8;
+  --slot-booked:#e8f3ec;
+  --slot-booked-alt:#dff0e6;
+  --slot-full:#d8ece0;
+  --slot-sel:#cfe3fb;
+  --success:#15803d;
+  --danger:#b91c1c;
+  --warn:#d97706;
+  --shadow:0 4px 14px rgba(15,32,53,.07);
+}
+*,*::before,*::after{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;padding:0;height:100%;font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;background:var(--bg);color:var(--text);overflow:hidden}
+.app{display:flex;flex-direction:column;height:100dvh;max-width:1400px;margin:0 auto}
+.topbar{flex-shrink:0;background:linear-gradient(135deg,#1d4478 0%,#2d63a8 58%,#3a74bd 100%);color:#fff;border-bottom:2px solid rgba(255,255,255,.22);padding:10px 14px;display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px;box-shadow:0 3px 12px rgba(29,68,120,.22)}
+.week-nav,.controls-row{display:flex;align-items:center;gap:8px}
+.brand-title{flex:1;min-width:140px;text-align:center;font-size:clamp(15px,1.9vw,20px);font-weight:900;letter-spacing:1.2px;color:#fff;text-transform:uppercase;text-shadow:0 1px 3px rgba(15,32,53,.3);white-space:nowrap}
+.week-label{font-size:16px;font-weight:700;min-width:148px;text-align:center;color:#fff;letter-spacing:.2px}
+.icon-btn{background:rgba(255,255,255,.16);color:#fff;border:1px solid rgba(255,255,255,.32);border-radius:10px;min-width:40px;height:40px;display:inline-flex;align-items:center;justify-content:center;font-size:18px;font-weight:700;cursor:pointer;touch-action:manipulation;transition:background .12s ease,transform .08s ease}
+.icon-btn:hover{background:rgba(255,255,255,.26)}
+.icon-btn:active{transform:scale(.97)}
+.today-btn{padding:0 14px;font-size:14px}
+.seg{display:flex;background:rgba(15,32,53,.26);border:1px solid rgba(255,255,255,.24);border-radius:10px;padding:3px;gap:3px}
+.seg button{background:transparent;color:#e7f0fc;border:none;border-radius:7px;padding:7px 12px;font-size:14px;font-weight:600;cursor:pointer;transition:background .12s ease,color .12s ease}
+.seg button.active{background:#ffffff;color:var(--accent-dark);box-shadow:0 1px 4px rgba(15,32,53,.14)}
+.main{flex:1;min-height:160px;overflow:auto;-webkit-overflow-scrolling:touch;overscroll-behavior:contain;position:relative;background:var(--bg)}
+table.schedule{border-collapse:separate;border-spacing:0;width:100%;table-layout:fixed}
+table.schedule th,table.schedule td{border-right:1px solid var(--border);border-bottom:2px solid var(--row-divider);padding:0;vertical-align:top}
+table.schedule thead th{position:sticky;top:0;z-index:20;background:var(--panel);padding:8px 4px;text-align:center;border-bottom:3px solid var(--accent);box-shadow:0 2px 6px rgba(15,32,53,.08)}
+table.schedule th.corner{left:0;z-index:30;width:58px;font-size:12px;color:var(--muted);vertical-align:middle;background:var(--panel);border-right:2px solid var(--row-divider)}
+table.schedule td.time-col{position:sticky;left:0;z-index:10;width:58px;background:var(--panel-2);color:var(--accent-dark);font-size:13px;font-weight:800;text-align:center;vertical-align:middle;padding:8px 4px;border-right:2px solid var(--row-divider)}
+table.schedule tbody tr:nth-child(odd) td.time-col{background:#e5eef9}
+table.schedule tbody tr:nth-child(even) td.time-col{background:#d7e5f6}
+table.schedule thead th.today{background:linear-gradient(180deg,#e9f2fe 0%,#d7e8fc 100%);border-bottom:3px solid var(--today-border)}
+table.schedule thead th.past{background:#f2f5f9;opacity:.84}
+.day-name{font-size:clamp(11px,1.3vw,14px);font-weight:700;color:var(--text)}
+.day-date{font-size:11px;color:var(--muted);margin-top:2px}
+.loc-badge{display:inline-block;margin-top:4px;padding:2px 7px;border-radius:999px;font-size:10px;font-weight:700;text-transform:uppercase;letter-spacing:.3px}
+.loc-cmentarz{background:#d8e8fc;border:1px solid #8eb4e3;color:#1c3f6e}
+.loc-netto{background:#fbf0d9;border:1px solid #e2c285;color:#7a4f0c}
+.today-tag{display:inline-block;margin-left:4px;padding:1px 6px;border-radius:999px;background:var(--today-tag);color:#fff;font-size:10px;font-weight:800}
+.slot-cell{height:78px;background:var(--slot-bg);padding:4px;cursor:pointer;transition:background .1s ease;user-select:none}
+table.schedule tbody tr:nth-child(odd) td.slot-cell{background:var(--slot-bg)}
+table.schedule tbody tr:nth-child(even) td.slot-cell{background:var(--slot-alt)}
+table.schedule tbody tr:nth-child(odd) td.slot-cell.has-bookings{background:var(--slot-booked)}
+table.schedule tbody tr:nth-child(even) td.slot-cell.has-bookings{background:var(--slot-booked-alt)}
+.slot-cell:hover:not(.past):not(.full):not(.slot-blocked){background:#e8f2fd}
+.slot-cell.has-bookings:hover:not(.past):not(.full):not(.slot-blocked){background:#d8ece0}
+.slot-cell.today{box-shadow:inset 4px 0 0 var(--today-border)}
+table.schedule tbody tr:nth-child(odd) td.slot-cell.today{background:#f6faff}
+table.schedule tbody tr:nth-child(even) td.slot-cell.today{background:#ebf3fd}
+table.schedule tbody tr:nth-child(odd) td.slot-cell.today.has-bookings{background:#e4f1e9}
+table.schedule tbody tr:nth-child(even) td.slot-cell.today.has-bookings{background:#daebe1}
+.slot-cell.past{background:var(--slot-past);color:#7b8b9e;cursor:not-allowed}
+.slot-cell.past.has-bookings{background:#e4ece7}
+.slot-cell.past.admin-view{cursor:pointer}
+.slot-cell:focus-visible{outline:2px solid var(--accent-dark);outline-offset:-2px}
+.slot-cell.full{background:var(--slot-full);cursor:not-allowed}
+.slot-cell.full.admin-view{cursor:pointer}
+.slot-cell.selected{background:var(--slot-sel);outline:2.5px solid var(--accent-dark);outline-offset:-2px}
+.slot-cell.multi-selected{background:#d7e8fc;outline:2px dashed var(--accent);outline-offset:-2px}
+.slot-cell.slot-blocked,.hour-row.slot-blocked{
+  background:#e5eaf0 !important;
+  color:#7c8b9c;
+  cursor:not-allowed;
+  box-shadow:none;
+}
+.slot-cell.slot-blocked .entry,.hour-row.slot-blocked .entry{opacity:.5;filter:grayscale(1)}
+.slot-cell.slot-blocked:hover:not(.admin-view),.hour-row.slot-blocked:hover:not(.admin-view){
+  background:#e5eaf0 !important;
+}
+.slot-cell.slot-blocked.admin-view,.hour-row.slot-blocked.admin-view{cursor:pointer}
+.slot-blocked-label{
+  margin:auto 0;
+  font-size:10px;
+  font-weight:600;
+  color:#7c8b9c;
+  text-align:center;
+  letter-spacing:.2px;
+  padding:2px 4px;
+  opacity:.85;
+}
+.slot-inner{display:flex;flex-direction:column;gap:3px;height:100%}
+.entry{background:linear-gradient(180deg,#e4f2e9 0%,#cfe6d8 100%);border:1px solid #8fc0a3;border-radius:7px;padding:2px 5px 2px 7px;min-height:28px;font-size:clamp(11px,1.2vw,13px);font-weight:600;color:var(--text);display:flex;align-items:center;justify-content:space-between;gap:4px}
+.entry.pending{border-style:dashed;opacity:.92}
+.slot-cell.past .entry,.hour-row.past .entry{opacity:.82}
+.entry span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.entry .del-x{background:var(--danger);color:#fff;border:none;border-radius:6px;font-size:18px;line-height:1;font-weight:700;min-width:34px;height:26px;cursor:pointer;flex-shrink:0;touch-action:manipulation}
+.entry .del-x:active{filter:brightness(1.15)}
+.slot-free{margin-top:auto;font-size:11px;color:#486254;text-align:center;padding:2px 0;font-weight:600}
+.slot-cell:not(.has-bookings) .slot-free{color:#546c88;font-weight:500}
+.slot-past-label{margin-top:auto;font-size:10px;color:#8a99ad;text-align:center;padding:2px 0;font-weight:600}
+.mobile-days{display:flex;gap:6px;padding:8px;background:var(--panel);border-bottom:1px solid var(--border);position:sticky;top:0;z-index:5}
+.chip{flex:1;min-width:0;background:var(--panel-2);border:1px solid var(--border);border-radius:10px;color:var(--text);padding:7px 2px;text-align:center;cursor:pointer;font-size:14px;font-weight:800;touch-action:manipulation}
+.chip small{display:block;font-size:10px;color:var(--muted);font-weight:600;margin-top:1px}
+.chip.sel{background:var(--accent);border-color:var(--accent);color:#fff}
+.chip.sel small{color:#e6eef8}
+.chip.today{box-shadow:inset 0 -3px 0 var(--today-border)}
+.day-title{display:flex;align-items:center;gap:8px;flex-wrap:wrap;padding:10px 12px 2px;font-size:15px}
+.hour-row{display:flex;gap:10px;margin:10px 8px;background:var(--slot-bg);border:1.5px solid #9db6d4;border-left:5px solid var(--accent);border-radius:12px;padding:8px;min-height:60px;cursor:pointer;box-shadow:var(--shadow);user-select:none}
+.hour-row:nth-of-type(even){background:var(--slot-alt)}
+.hour-row.has-bookings{background:var(--slot-booked);border-color:#8fc0a3;border-left-color:var(--success)}
+.hour-row.past{border-left-color:#94a3b8;background:var(--slot-past);cursor:not-allowed;box-shadow:none}
+.hour-row.past.has-bookings{background:#e4ece7}
+.hour-row.past.admin-view{cursor:pointer}
+.hour-row.full{border-left-color:var(--success);background:var(--slot-full);cursor:not-allowed}
+.hour-row.full.admin-view{cursor:pointer}
+.hour-row.slot-blocked{border-color:#cbd5e1;border-left-color:#94a3b8;box-shadow:none}
+.hour-row.selected{background:var(--slot-sel);outline:2.5px solid var(--accent-dark)}
+.hour-row.multi-selected{background:#d7e8fc;outline:2px dashed var(--accent)}
+.hr-time{width:50px;flex-shrink:0;font-weight:800;color:var(--accent-dark);display:flex;align-items:center;font-size:14px}
+.hour-row.slot-blocked .hr-time{color:#7c8b9c}
+.hr-body{flex:1;min-width:0;display:flex;flex-direction:column;gap:4px;justify-content:center}
+.hr-free{font-size:12px;color:#546c88}
+.hour-row.has-bookings .hr-free{color:#486254;font-weight:600}
+.overview{padding:12px;display:grid;grid-template-columns:repeat(auto-fill,minmax(min(260px,100%),1fr));gap:10px}
+.ov-card{background:var(--panel);border:1px solid var(--border);border-radius:14px;padding:12px;box-shadow:var(--shadow)}
+.ov-card.today{border:2px solid var(--today-border);background:#f6faff}
+.ov-card.past{background:#f7f9fc;opacity:.88}
+.ov-head{display:flex;align-items:center;justify-content:space-between;gap:6px;border-bottom:1px solid var(--border);padding-bottom:8px;margin-bottom:8px}
+.ov-list{display:flex;flex-direction:column;gap:4px;font-size:14px}
+.ov-row{display:flex;gap:8px;padding:3px 6px;border-radius:7px;align-items:baseline}
+.ov-row.has-bookings{background:var(--slot-booked)}
+.ov-row.is-free{color:var(--muted)}
+.ov-row.is-blocked{color:#7c8b9c;background:#eef2f6}
+.ov-hour{color:var(--accent-dark);font-weight:700;min-width:48px;font-size:13px}
+.ov-free-txt{font-size:13px;color:#546c88;font-weight:600}
+.ov-empty{color:var(--muted);font-size:13px;font-style:italic}
+.bottom-bar{flex-shrink:0;background:linear-gradient(180deg,#ffffff 0%,#f5f9fe 100%);border-top:2px solid var(--accent);padding:10px 14px calc(10px + env(safe-area-inset-bottom));display:flex;flex-direction:column;gap:8px;box-shadow:0 -4px 16px rgba(15,32,53,.07)}
+.selected-info{font-size:14px;color:var(--text);font-weight:600;min-height:22px;display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap}
+.muted{color:var(--muted);font-weight:500}
+.warn{color:var(--danger);font-weight:700}
+.sync-badge{display:inline-flex;align-items:center;gap:7px;padding:3px 10px 3px 8px;border-radius:999px;background:#f1f5f9;border:1px solid #cbd5e1;font-size:13px;font-weight:700;color:var(--muted);white-space:nowrap}
+.sync-led{display:inline-block;width:12px;height:12px;min-width:12px;min-height:12px;border-radius:999px;flex-shrink:0;background:#dc2626;box-shadow:0 0 8px #dc2626}
+.sync-badge.led-ok{color:var(--success);background:#dcfce7;border-color:#86efac}
+.sync-badge.led-off{color:var(--danger);background:#fee2e2;border-color:#fca5a5}
+.sync-badge.led-err{color:var(--warn);background:#fef3c7;border-color:#fcd34d}
+.input-row{display:flex;gap:8px;flex-wrap:wrap;align-items:stretch}
+.name-box{position:relative;flex:1;min-width:210px;display:flex;align-items:center}
+.name-ghost{
+  position:absolute;inset:0;padding:12px 14px;font-size:16px;font-weight:600;
+  font-family:inherit;line-height:normal;letter-spacing:normal;
+  color:#94a3b8;background:transparent;border:2px solid transparent;border-radius:12px;
+  pointer-events:none;white-space:pre;overflow:hidden;user-select:none
+}
+.name-ghost .typed-spacer{color:transparent}
+.name-input{position:relative;z-index:1;width:100%;background:transparent;color:var(--text);border:2px solid #adc3dc;border-radius:12px;padding:12px 14px;font-size:16px;font-weight:600;font-family:inherit;outline:none;transition:border-color .12s ease,box-shadow .12s ease}
+.name-input:focus{border-color:var(--accent);box-shadow:0 0 0 3px rgba(45,99,168,.16)}
+.book-btn{background:linear-gradient(135deg,#1d4478 0%,#2d63a8 100%);color:#fff;border:none;border-radius:12px;padding:0 22px;font-size:16px;font-weight:700;cursor:pointer;min-width:124px;min-height:48px;touch-action:manipulation;box-shadow:0 3px 10px rgba(29,68,120,.25);transition:transform .12s ease}
+.book-btn:hover{filter:brightness(1.06)}
+.book-btn:disabled{opacity:.55;cursor:not-allowed;box-shadow:none}
+.book-btn.saved{background:var(--success);animation:btnPop .42s cubic-bezier(.22,1,.36,1)}
+.block-toggle-btn,.clear-sel-btn{background:#475569;color:#fff;border:none;border-radius:12px;padding:0 14px;font-size:14px;font-weight:700;cursor:pointer;min-height:48px;white-space:nowrap}
+.block-toggle-btn.is-blocked{background:var(--success)}
+.block-toggle-btn:disabled{opacity:.65;cursor:wait}
+.clear-sel-btn{background:#e2e8f0;color:#0f2035;border:1px solid #cbd5e1}
+@keyframes btnPop{0%{transform:scale(.96)}55%{transform:scale(1.06)}100%{transform:scale(1)}}
+.book-toast{
+  position:fixed;left:50%;top:50%;transform:translate(-50%,-50%) scale(.92);
+  opacity:0;pointer-events:none;z-index:250;
+  background:linear-gradient(145deg,#14532d 0%,#15803d 100%);
+  color:#ffffff;border:3px solid #bbf7d0;border-radius:24px;padding:22px 28px;
+  box-shadow:0 22px 60px rgba(15,32,53,.45);display:flex;align-items:center;gap:18px;
+  width:min(92vw,520px);text-align:left;transition:opacity .25s ease,transform .22s cubic-bezier(.22,1,.36,1)
+}
+.book-toast.show{opacity:1;pointer-events:auto;cursor:pointer;transform:translate(-50%,-50%) scale(1)}
+.book-toast-check{width:52px;height:52px;border-radius:999px;background:rgba(255,255,255,.22);border:2.5px solid #ffffff;display:flex;align-items:center;justify-content:center;font-size:28px;font-weight:900;flex-shrink:0}
+.book-toast.show .book-toast-check{animation:checkBounce .45s cubic-bezier(.22,1,.36,1)}
+@keyframes checkBounce{0%{transform:scale(.4) rotate(-18deg)}60%{transform:scale(1.18) rotate(4deg)}100%{transform:scale(1) rotate(0)}}
+.book-toast-title{font-size:22px;font-weight:900;letter-spacing:.3px;line-height:1.2;color:#ffffff;text-shadow:0 1px 2px rgba(0,0,0,.25)}
+.book-toast-sub{font-size:17px;font-weight:700;color:#f0fdf4;margin-top:6px;line-height:1.35}
+.modal-backdrop{position:fixed;inset:0;background:rgba(15,32,53,.55);backdrop-filter:blur(2px);display:none;align-items:center;justify-content:center;padding:16px;z-index:100}
+.modal-backdrop.open{display:flex}
+.modal{width:100%;max-width:440px;max-height:100%;overflow:auto;background:var(--panel);border:1px solid var(--border);border-radius:16px;padding:18px;display:flex;flex-direction:column;gap:12px;box-shadow:0 12px 32px rgba(15,32,53,.18)}
+.field{display:flex;flex-direction:column;gap:5px}
+.field label{font-size:13px;color:var(--muted);font-weight:600}
+.field input{background:#fff;color:var(--text);border:1px solid var(--border);border-radius:9px;padding:10px 12px;font-size:16px}
+.modal-actions{display:flex;justify-content:flex-end;gap:8px;flex-wrap:wrap}
+.btn-sec,.btn-pri{border-radius:9px;padding:10px 14px;font-size:14px;font-weight:600;cursor:pointer}
+.btn-sec{background:var(--panel-2);border:1px solid var(--border);color:var(--text)}
+.btn-pri{background:var(--accent);border:none;color:#fff}
+.status-msg{font-size:13px;color:var(--success);min-height:16px}
+.status-msg.err{color:var(--danger)}
+.print-sheet{display:none}
+@media (max-width:920px){.brand-title{order:-1;flex:1 1 100%;font-size:16px;padding-bottom:2px}}
+@media (max-width:560px){
+  .topbar{padding:8px;gap:6px}.week-nav,.controls-row{gap:6px}.week-label{min-width:0;font-size:14px;padding:0 2px}
+  .icon-btn{min-width:38px;height:38px}.today-btn{padding:0 10px;font-size:13px}.seg button{padding:6px 9px;font-size:13px}
+  .book-toast{padding:18px 20px;gap:14px}.book-toast-title{font-size:19px}.book-toast-sub{font-size:15px}
+}
+@media (max-height:480px){.bottom-bar{padding-top:6px;padding-bottom:calc(6px + env(safe-area-inset-bottom))}.name-input,.name-ghost{padding:8px 12px}.book-btn,.block-toggle-btn,.clear-sel-btn{min-height:40px}}
+@page{size:A4 landscape;margin:6mm}
+@media print{
+  html,body{
+    width:285mm;height:auto;overflow:visible;
+    background:#eef3f9;color:#0f2035;
+    -webkit-print-color-adjust:exact;print-color-adjust:exact
+  }
+  .app,.modal-backdrop,.book-toast{display:none}
+  .print-sheet{display:block;width:100%;page-break-inside:avoid;break-inside:avoid}
+  .print-head{
+    display:flex;align-items:center;justify-content:space-between;gap:14px;
+    background:linear-gradient(135deg,#1d4478 0%,#2d63a8 58%,#3a74bd 100%);
+    color:#fff;border-radius:10px;padding:7px 14px;margin-bottom:6px;
+    box-shadow:0 3px 10px rgba(29,68,120,.22)
+  }
+  .print-title{margin:0;font-size:17px;font-weight:900;letter-spacing:1.2px;text-transform:uppercase;color:#fff}
+  .print-range{font-size:12.5px;font-weight:800;background:rgba(255,255,255,.18);border:1px solid rgba(255,255,255,.35);border-radius:999px;padding:3px 12px;color:#fff}
+  .print-table{
+    width:100%;border-collapse:separate;border-spacing:0;table-layout:fixed;
+    background:#fff;border:1.5px solid #9db6d4;border-radius:10px;overflow:hidden;
+    page-break-inside:avoid;break-inside:avoid
+  }
+  .print-table tr{page-break-inside:avoid;break-inside:avoid}
+  .print-table th,.print-table td{border-right:1px solid #c9d7e8;border-bottom:1.8px solid #8eaed4;padding:2px 3px;vertical-align:top}
+  .print-table th:last-child,.print-table td:last-child{border-right:none}
+  .print-table tbody tr:last-child td{border-bottom:none}
+  .print-table thead th{background:#fff;text-align:center;padding:4px 3px;border-bottom:2.5px solid #2d63a8}
+  .print-table thead th.p-today{background:linear-gradient(180deg,#e9f2fe 0%,#d7e8fc 100%);border-bottom:3px solid #1d4478}
+  .print-table th.p-corner{width:48px;font-size:10.5px;font-weight:800;vertical-align:middle;color:#49607a;background:#f5f9fe}
+  .print-table td.p-time{width:48px;background:#e5eef9;font-size:11px;font-weight:800;text-align:center;vertical-align:middle;color:#1d4478}
+  .p-day-name{font-size:11.5px;font-weight:800;color:#0f2035}
+  .p-day-date{font-size:9.5px;font-weight:600;color:#49607a;margin-top:1px}
+  .p-today-tag{display:inline-block;margin-left:4px;padding:1px 5px;border-radius:999px;background:#1d4478;color:#fff;font-size:8px;font-weight:800}
+  .p-loc{display:inline-block;margin-top:2px;padding:1px 6px;border-radius:999px;font-size:8px;font-weight:800;text-transform:uppercase;letter-spacing:.3px}
+  .p-loc-cmentarz{background:#d8e8fc;color:#1c3f6e;border:1px solid #8eb4e3}
+  .p-loc-netto{background:#fbf0d9;color:#7a4f0c;border:1px solid #e2c285}
+  .print-table td.p-cell{height:38px;background:#fff}
+  .print-table tbody tr:nth-child(even) td.p-cell{background:#f3f7fc}
+  .print-table td.p-cell.p-has-bookings{background:#e8f3ec}
+  .print-table tbody tr:nth-child(even) td.p-cell.p-has-bookings{background:#dff0e6}
+  .print-table td.p-cell.p-today-col{background:#f6faff;box-shadow:inset 2.5px 0 0 #2d63a8}
+  .print-table tbody tr:nth-child(even) td.p-cell.p-today-col{background:#e6f0fc}
+  .print-table td.p-cell.p-full{background:#d8ece0}
+  .print-table td.p-cell.p-blocked{background:#e5eaf0}
+  .p-entry{font-size:9.5px;font-weight:700;line-height:1.2;color:#0f2035;background:linear-gradient(180deg,#e4f2e9 0%,#cfe6d8 100%);border:1px solid #8fc0a3;border-radius:5px;padding:1.5px 5px;margin-bottom:2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .p-entry:last-child{margin-bottom:0}
+  .p-blocked-txt{font-size:8.5px;font-weight:600;color:#7c8b9c;text-align:center;margin-top:6px}
+  .print-foot{display:flex;justify-content:space-between;margin-top:5px;padding:0 4px;font-size:9.5px;font-weight:600;color:#49607a}
+}
+</style>
 </head>
 <body>
-  <div class="wrap">
-    <div class="topbar">
-      <div>
-        <button class="btn" id="prevWeek">← Poprzedni tydzień</button>
-        <button class="btn" id="todayBtn">Dziś</button>
-        <button class="btn" id="nextWeek">Następny tydzień →</button>
-        <span id="weekLabel" style="margin-left:8px;font-weight:700;"></span>
-      </div>
-      <button class="btn" id="adminToggle">Tryb admina: WYŁ</button>
+<div class="app">
+  <header class="topbar">
+    <div class="week-nav">
+      <button class="icon-btn" id="prevWeek" title="Poprzedni tydzień" aria-label="Poprzedni tydzień">&lsaquo;</button>
+      <div class="week-label" id="weekLabel"></div>
+      <button class="icon-btn" id="nextWeek" title="Następny tydzień" aria-label="Następny tydzień">&rsaquo;</button>
+      <button class="icon-btn today-btn" id="todayBtn" title="Wróć do dzisiejszej daty">Dziś</button>
     </div>
+    <div class="brand-title">GRAFIK WÓZKA</div>
+    <div class="controls-row">
+      <div class="seg">
+        <button id="viewGridBtn" class="active">Grafik</button>
+        <button id="viewOverviewBtn">Szczegóły</button>
+      </div>
+      <button class="icon-btn" id="printBtn" title="Drukuj tydzień" aria-label="Drukuj tydzień">&#x1f5a8;</button>
+      <button class="icon-btn" id="refreshBtn" title="Odśwież" aria-label="Odśwież">&#x21bb;</button>
+      <button class="icon-btn" id="adminBtn" title="Administrator" aria-label="Administrator">&#x2699;</button>
+    </div>
+  </header>
 
-    <div id="status" class="status"></div>
-    <div class="posters-bar" id="postersBar"></div>
-    <div class="grid" id="scheduleGrid"></div>
+  <main class="main" id="mainContainer"></main>
+
+  <footer class="bottom-bar">
+    <div class="selected-info" id="selectedInfo"></div>
+    <div class="input-row">
+      <div class="name-box">
+        <div class="name-ghost" id="nameGhost" aria-hidden="true"></div>
+        <input type="text" id="nameInput" class="name-input" placeholder="Imię i nazwisko (Tab uzupełnia)" autocomplete="off" autocorrect="off" spellcheck="false" maxlength="60" />
+      </div>
+      <button class="clear-sel-btn" id="clearSelBtn" style="display:none;">Odznacz</button>
+      <button class="block-toggle-btn" id="blockToggleBtn" style="display:none;">Zablokuj termin</button>
+      <button class="book-btn" id="bookBtn">Rezerwuję</button>
+    </div>
+  </footer>
+</div>
+
+<div class="book-toast" id="bookToast" role="status" aria-live="polite" title="Kliknij, aby zamknąć">
+  <div class="book-toast-check" aria-hidden="true">&#10003;</div>
+  <div>
+    <div class="book-toast-title">Rezerwacja potwierdzona!</div>
+    <div class="book-toast-sub" id="bookToastSub"></div>
   </div>
+</div>
 
-  <script>
-    const API_URL = 'WKLEJ_TUTAJ_URL_WEB_APP_APPS_SCRIPT';
-    const ADMIN_PIN = '1234';
-    const HOURS = ['08:00', '09:00', '10:00', '11:00', '12:00', '14:00', '15:00', '16:00'];
-    const DAY_NAMES = ['Nd', 'Pn', 'Wt', 'Śr', 'Cz', 'Pt', 'So'];
+<div class="print-sheet" id="printSheet" aria-hidden="true"></div>
 
-    let isAdmin = false;
-    let currentMonday = getClampedMonday(new Date());
-    let currentState = null;
-    let currentBlocked = [];
-    const posterFilters = { cmentarz: '', netto: '' };
+<div class="modal-backdrop" id="adminModal">
+  <div class="modal">
+    <h2 style="margin:0;font-size:18px;">Panel Administratora</h2>
+    <div id="pinStep">
+      <div class="field">
+        <label for="pinInput">Podaj kod PIN</label>
+        <input type="password" id="pinInput" inputmode="numeric" placeholder="****" autocomplete="off" />
+      </div>
+      <div class="status-msg err" id="pinError"></div>
+      <div class="modal-actions" style="margin-top:8px;">
+        <button class="btn-sec" id="closeAdminBtn1">Zamknij</button>
+        <button class="btn-pri" id="unlockAdminBtn">Odblokuj</button>
+      </div>
+    </div>
+    <div id="adminPanel" style="display:none;flex-direction:column;gap:12px;">
+      <div class="field">
+        <label for="sheetsUrlInput">Wspólny grafik (Google Apps Script URL /exec)</label>
+        <input type="url" id="sheetsUrlInput" placeholder="https://script.google.com/macros/s/.../exec" />
+      </div>
+      <div class="status-msg" id="adminStatus"></div>
+      <div style="font-size:13px;color:var(--muted);">Tryb admina: <b>×</b> usuwa od razu bez potwierdzenia; <b>Ctrl + strzałki</b> / <b>Ctrl + klik</b> zaznacza wiele okienek, a przycisk na dole blokuje/odblokowuje je paczkami po 2.</div>
+      <div class="modal-actions">
+        <button class="btn-sec" id="logoutAdminBtn">Wyłącz tryb admina</button>
+        <button class="btn-pri" id="saveSheetsBtn">Zapisz link</button>
+        <button class="btn-sec" id="closeAdminBtn2">Zamknij</button>
+      </div>
+    </div>
+  </div>
+</div>
 
-    const SoundFX = (() => {
-      let ctx = null;
-      function getCtx() {
-        if (!ctx) {
-          const AC = window.AudioContext || window.webkitAudioContext;
-          if (AC) ctx = new AC();
-        }
-        if (ctx && ctx.state === 'suspended') ctx.resume().catch(() => {});
-        return ctx;
-      }
-      function tone(freq, offset, dur, type, peak) {
-        const c = getCtx();
-        if (!c) return;
-        const t = c.currentTime + offset;
-        const osc = c.createOscillator();
-        const g = c.createGain();
-        osc.type = type;
-        osc.frequency.setValueAtTime(freq, t);
-        g.gain.setValueAtTime(0.0001, t);
-        g.gain.exponentialRampToValueAtTime(peak, t + 0.015);
-        g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
-        osc.connect(g);
-        g.connect(c.destination);
-        osc.start(t);
-        osc.stop(t + dur + 0.02);
-      }
-      return {
-        success() {
-          tone(523.25, 0.00, 0.14, 'triangle', 0.25);
-          tone(659.25, 0.12, 0.16, 'triangle', 0.25);
-          tone(783.99, 0.24, 0.28, 'sine', 0.30);
-        },
-        error() {
-          tone(200, 0.00, 0.20, 'sawtooth', 0.22);
-          tone(165, 0.18, 0.28, 'sawtooth', 0.24);
-        }
-      };
-    })();
+<script>
+(function () {
+  var STORAGE_KEY = 'grafik_rezerwacji_v5';
+  var BLOCKS_KEY = 'grafik_blokady_v5';
+  var ALLOWED_KEY = 'grafik_dozwolone_v5';
+  var SHEETS_KEY = 'grafik_sheets_url_v5';
+  var RETRY_QUEUE_KEY = 'grafik_retry_queue_v5';
+  var DEFAULT_SHEETS_URL = 'https://script.google.com/macros/s/AKfycbxw_7pZbWo2YUTUB00My3hIdvMe5r2DBRWWGZHC1pT5eOiXxV8yzuhZUkb3-9cGhZPkJA/exec';
+  var MAX_PER_SLOT = 2;
+  var TOAST_DURATION_MS = 2500;
+  var AUTO_SYNC_MS = 30000;
 
-    function clampToScheduleDay(dateObj) {
-      const d = new Date(dateObj.getFullYear(), dateObj.getMonth(), dateObj.getDate());
-      if (d.getDay() === 0) d.setDate(d.getDate() - 1);
-      return d;
-    }
+  var HOURS = ['08:00','09:00','10:00','11:00','12:00','13:00','14:00','15:00','16:00','17:00','18:00'];
+  var DAY_NAMES = ['Poniedziałek','Wtorek','Środa','Czwartek','Piątek','Sobota'];
+  var DAY_SHORT = ['Pn','Wt','Śr','Cz','Pt','So'];
+  var DAY_LOCS = ['Cmentarz','Netto','Netto','Cmentarz','Netto','Cmentarz'];
+  var MONTHS = { jan:0, feb:1, mar:2, apr:3, may:4, jun:5, jul:6, aug:7, sep:8, oct:9, nov:10, dec:11 };
 
-    function getClampedMonday(dateObj) {
-      const clamped = clampToScheduleDay(dateObj);
-      const day = clamped.getDay();
-      const diff = day === 0 ? -6 : 1 - day;
-      clamped.setDate(clamped.getDate() + diff);
-      return toIso(clamped);
-    }
+  function $(id) { return document.getElementById(id); }
+  function safeGet(k) { try { return localStorage.getItem(k); } catch (e) { return null; } }
+  function safeSet(k, v) { try { localStorage.setItem(k, v); } catch (e) {} }
+  function pad(n) { return String(n).padStart(2, '0'); }
+  function formatIso(d) { return d.getFullYear() + '-' + pad(d.getMonth() + 1) + '-' + pad(d.getDate()); }
+  function formatShort(d) { return pad(d.getDate()) + '.' + pad(d.getMonth() + 1); }
+  function todayIso() { return formatIso(new Date()); }
+  function isMobile() { return window.matchMedia('(max-width: 759px)').matches; }
+  function sleep(ms) { return new Promise(function (r) { setTimeout(r, ms); }); }
+  function escHtml(s) {
+    return String(s || '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+  }
 
-    function shiftWeek(mondayIso, deltaWeeks) {
-      const [y, m, d] = mondayIso.split('-').map(Number);
-      return getClampedMonday(new Date(y, m - 1, d + deltaWeeks * 7));
-    }
+  function cleanFullName(n) {
+    var s = String(n || '').replace(/\u00a0/g, ' ').trim().replace(/\s+/g, ' ');
+    try { s = s.normalize('NFC'); } catch (e) {}
+    return s;
+  }
 
-    function toIso(d) {
-      return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
-    }
+  function canonicalNameKey(n) { return cleanFullName(n).toLocaleLowerCase('pl-PL'); }
+  function toFirstLastOrder(n) {
+    var parts = cleanFullName(n).split(' ');
+    return parts.length === 2 ? parts[1] + ' ' + parts[0] : cleanFullName(n);
+  }
+  function isSamePerson(a, b) {
+    var ka = canonicalNameKey(a), kb = canonicalNameKey(b);
+    if (!ka || !kb) return false;
+    if (ka === kb) return true;
+    return canonicalNameKey(toFirstLastOrder(a)) === kb || ka === canonicalNameKey(toFirstLastOrder(b));
+  }
 
-    function parseIsoLocal(iso) {
-      const [y, m, d] = iso.split('-').map(Number);
-      return new Date(y, m - 1, d);
-    }
+  var allowedNames = [], allowedMap = {}, allowedLoadedFromSheet = false;
+  var pinVerifying = false;
+  var currentGhostMatch = '';
 
-    function setStatus(msg, isError) {
-      const el = document.getElementById('status');
-      el.textContent = msg || '';
-      el.className = 'status ' + (msg ? (isError ? 'err' : 'ok') : '');
-    }
-
-    function assertApiConfigured() {
-      if (!API_URL || API_URL.indexOf('WKLEJ_TUTAJ') === 0 || !/^https:\/\/script\.google\.com\/macros\/s\/.+\/exec$/.test(API_URL.trim())) {
-        throw new Error('Wpisz poprawny URL Web App Apps Script (kończący się na /exec) w stałej API_URL.');
-      }
-    }
-
-    async function apiGet(url) {
-      assertApiConfigured();
-      const res = await fetch(url, { redirect: 'follow' });
-      const text = await res.text();
-      let data;
-      try {
-        data = JSON.parse(text);
-      } catch (_) {
-        if (res.status === 404) {
-          throw new Error('HTTP 404: Zły lub usunięty adres Web App.');
-        }
-        throw new Error(`API nie zwróciło JSON-a (HTTP ${res.status}).`);
-      }
-      if (!res.ok || !data.ok) {
-        throw new Error(data.error || `Błąd odczytu (HTTP ${res.status})`);
-      }
-      return data;
-    }
-
-    async function apiPost(payload) {
-      assertApiConfigured();
-      const res = await fetch(API_URL.trim(), {
-        method: 'POST',
-        redirect: 'follow',
-        headers: { 'Content-Type': 'text/plain;charset=utf-8' },
-        body: JSON.stringify(payload)
-      });
-      const text = await res.text();
-      try {
-        return JSON.parse(text);
-      } catch (_) {
-        if (res.status === 404) {
-          throw new Error('HTTP 404: Zły lub usunięty adres Web App.');
-        }
-        throw new Error(`API nie zwróciło JSON-a (HTTP ${res.status}).`);
-      }
-    }
-
-    async function loadWeek(mondayIso) {
-      currentMonday = getClampedMonday(parseIsoLocal(mondayIso));
-      setStatus('Ładowanie grafiku...', false);
-      try {
-        const data = await apiGet(`${API_URL.trim()}?action=state&weekStart=${encodeURIComponent(currentMonday)}`);
-        currentBlocked = Array.isArray(data.blocked) ? data.blocked : [];
-        if (data.state) {
-          currentState = data.state;
-        } else {
-          const days = [];
-          const base = parseIsoLocal(currentMonday);
-          for (let i = 0; i < 6; i++) {
-            days.push(toIso(new Date(base.getFullYear(), base.getMonth(), base.getDate() + i)));
-          }
-          currentState = {
-            weekStart: currentMonday,
-            weekEnd: days[days.length - 1],
-            days,
-            bookings: Array.isArray(data.bookings) ? data.bookings : [],
-            postersByLocation: { cmentarz: [], netto: [] },
-            selectedPosters: { cmentarz: null, netto: null }
-          };
-        }
-        renderAll();
-        setStatus('', false);
-      } catch (e) {
-        SoundFX.error();
-        setStatus(e.message || 'Błąd ładowania', true);
-      }
-    }
-
-    function renderAll() {
-      if (!currentState) return;
-      document.getElementById('weekLabel').textContent = `${currentState.weekStart} – ${currentState.weekEnd} (Pn–So)`;
-      renderPostersBar();
-      renderSchedule();
-    }
-
-    function renderPostersBar() {
-      if (!currentState) return;
-      const bar = document.getElementById('postersBar');
-      const locs = [
-        { key: 'cmentarz', label: 'Tytuł plakatu – Cmentarz', other: 'netto', otherLabel: 'Netto' },
-        { key: 'netto', label: 'Tytuł plakatu – Netto', other: 'cmentarz', otherLabel: 'Cmentarz' }
-      ];
-
-      bar.innerHTML = locs.map(loc => {
-        const selected = currentState.selectedPosters?.[loc.key];
-        const filterVal = posterFilters[loc.key] || '';
-        const allForLoc = currentState.postersByLocation?.[loc.key] || [];
-        const filtered = allForLoc.filter(p => p.title.toLowerCase().includes(filterVal.toLowerCase()));
-
-        return `
-          <div class="poster-box">
-            <div class="poster-loc">${loc.label}</div>
-            <div class="poster-title">${selected ? escapeHtml(selected.title) : 'Brak wybranego tytułu'}</div>
-            ${isAdmin ? `
-              <div class="poster-admin">
-                <input type="search" placeholder="Szukaj tytułu (${allForLoc.length})..." value="${escapeAttr(filterVal)}" data-filter-loc="${loc.key}" />
-                <select data-poster-loc="${loc.key}">
-                  ${filtered.map(p => `
-                    <option value="${escapeAttr(p.id)}" ${selected && selected.id === p.id ? 'selected' : ''}>
-                      ${escapeHtml(p.title)}
-                    </option>
-                  `).join('')}
-                </select>
-                <button class="btn small" data-copy-both="${loc.key}" data-poster-id="${selected ? escapeAttr(selected.id) : ''}">
-                  Ustaw ten sam tytuł także dla: ${loc.otherLabel}
-                </button>
-              </div>
-            ` : ''}
-          </div>
-        `;
-      }).join('');
-
-      bar.querySelectorAll('input[data-filter-loc]').forEach(inp => {
-        inp.addEventListener('input', () => {
-          posterFilters[inp.getAttribute('data-filter-loc')] = inp.value;
-          renderPostersBar();
-        });
-      });
-
-      bar.querySelectorAll('select[data-poster-loc]').forEach(sel => {
-        sel.addEventListener('change', async () => {
-          const location = sel.getAttribute('data-poster-loc');
-          try {
-            const data = await apiPost({
-              action: 'setLocationPoster',
-              weekStart: currentState.weekStart,
-              location,
-              posterId: sel.value
-            });
-            if (!data.ok) throw new Error(data.error || 'Błąd zapisu tytułu');
-            SoundFX.success();
-            setStatus(`Zapisano tytuł dla: ${location}`, false);
-            await loadWeek(currentState.weekStart);
-          } catch (e) {
-            SoundFX.error();
-            setStatus(e.message, true);
-          }
-        });
-      });
-
-      bar.querySelectorAll('button[data-copy-both]').forEach(btn => {
-        btn.addEventListener('click', async () => {
-          const sourceLocation = btn.getAttribute('data-copy-both');
-          const posterId = btn.getAttribute('data-poster-id');
-          try {
-            const data = await apiPost({
-              action: 'copyPosterToBoth',
-              weekStart: currentState.weekStart,
-              sourceLocation,
-              posterId
-            });
-            if (!data.ok) throw new Error(data.error || 'Błąd kopiowania tytułu');
-            SoundFX.success();
-            setStatus('Ustawiono ten sam tytuł na obu wózkach.', false);
-            await loadWeek(currentState.weekStart);
-          } catch (e) {
-            SoundFX.error();
-            setStatus(e.message, true);
-          }
-        });
-      });
-    }
-
-    function renderSchedule() {
-      const grid = document.getElementById('scheduleGrid');
-      const bookings = currentState.bookings || [];
-      const blockedSet = new Set(currentBlocked);
-
-      grid.innerHTML = currentState.days.map(dateIso => {
-        const dow = DAY_NAMES[parseIsoLocal(dateIso).getDay()];
-        const slotsHtml = HOURS.map(hour => {
-          const slotKey = `${dateIso}|${hour}`;
-          const isBlocked = blockedSet.has(slotKey);
-          const inSlot = bookings.filter(b => b.date === dateIso && b.hour === hour);
-          const namesText = isBlocked
-            ? 'Zablokowane'
-            : (inSlot.length
-              ? inSlot.map(b => `${escapeHtml(b.name)} [${escapeHtml(b.location)}]`).join(', ')
-              : 'Wolne (0/2)');
-
-          return `
-            <div class="slot ${isBlocked ? 'blocked' : ''}">
-              <div><strong>${hour}</strong> — ${namesText}</div>
-              <div class="slot-row">
-                <select data-loc="${slotKey}" ${isBlocked ? 'disabled' : ''}>
-                  <option value="cmentarz">cmentarz</option>
-                  <option value="netto">netto</option>
-                </select>
-                <input type="text" placeholder="Nazwisko Imię" data-name="${slotKey}" ${isBlocked ? 'disabled' : ''} />
-                <button class="btn primary" data-add="${slotKey}" ${(isBlocked || inSlot.length >= 2) ? 'disabled' : ''}>Zapisz</button>
-              </div>
-            </div>
-          `;
-        }).join('');
-
-        return `<div class="day"><h3>${dow} ${dateIso}</h3>${slotsHtml}</div>`;
-      }).join('');
-
-      grid.querySelectorAll('button[data-add]').forEach(btn => {
-        btn.addEventListener('click', async () => {
-          const key = btn.getAttribute('data-add');
-          const [date, hour] = key.split('|');
-          const nameInput = grid.querySelector(`input[data-name="${key}"]`);
-          const locSelect = grid.querySelector(`select[data-loc="${key}"]`);
-          const name = (nameInput?.value || '').trim();
-          const location = locSelect?.value || 'cmentarz';
-          if (!name) {
-            SoundFX.error();
-            setStatus('Wpisz imię i nazwisko.', true);
-            return;
-          }
-          await addBookingWithRetry({ date, hour, location, name }, btn, nameInput);
-        });
-      });
-    }
-
-    async function addBookingWithRetry(payload, btn, inputEl) {
-      btn.disabled = true;
-      const requestId = `${Date.now()}-${Math.random().toString(36).slice(2, 8)}`;
-      try {
-        for (let attempt = 0; attempt < 3; attempt++) {
-          const data = await apiPost({ action: 'add', requestId, ...payload });
-          if (data.ok) {
-            SoundFX.success();
-            if (inputEl) inputEl.value = '';
-            setStatus(`Zapisano: ${payload.name} (${payload.date} ${payload.hour}, ${payload.location})`, false);
-            await loadWeek(currentMonday);
-            return;
-          }
-          if (data.retryable && attempt < 2) {
-            await new Promise(r => setTimeout(r, 250 * (attempt + 1) + Math.random() * 200));
-            continue;
-          }
-          throw new Error(data.error || 'Nie udało się zapisać.');
-        }
-      } catch (e) {
-        SoundFX.error();
-        setStatus(e.message, true);
-      } finally {
-        btn.disabled = false;
-      }
-    }
-
-    function escapeHtml(s) {
-      return String(s).replace(/[&<>"']/g, c => ({ '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;' }[c]));
-    }
-    function escapeAttr(s) { return escapeHtml(s); }
-
-    document.getElementById('prevWeek').addEventListener('click', () => loadWeek(shiftWeek(currentMonday, -1)));
-    document.getElementById('nextWeek').addEventListener('click', () => loadWeek(shiftWeek(currentMonday, 1)));
-    document.getElementById('todayBtn').addEventListener('click', () => loadWeek(getClampedMonday(new Date())));
-    document.getElementById('adminToggle').addEventListener('click', (e) => {
-      if (!isAdmin) {
-        const pin = (prompt('Podaj PIN administratora:') || '').trim();
-        if (pin !== String(ADMIN_PIN).trim()) {
-          SoundFX.error();
-          setStatus('Nieprawidłowy PIN.', true);
-          return;
-        }
-        isAdmin = true;
-        e.target.textContent = 'Tryb admina: WŁ';
-        setStatus('', false);
-      } else {
-        isAdmin = false;
-        e.target.textContent = 'Tryb admina: WYŁ';
-        setStatus('', false);
-      }
-      renderPostersBar();
+  function applyAllowedList(list, fromServer) {
+    if (!Array.isArray(list)) return;
+    var map = {}, arr = [];
+    list.forEach(function (n) {
+      var clean = cleanFullName(n);
+      if (!clean) return;
+      var k = canonicalNameKey(clean);
+      if (!map[k]) { map[k] = clean; arr.push(clean); }
     });
+    arr.sort(function (a, b) { return a.localeCompare(b, 'pl-PL'); });
+    allowedNames = arr; allowedMap = map;
+    if (fromServer) allowedLoadedFromSheet = true;
+    safeSet(ALLOWED_KEY, JSON.stringify(arr));
+    updateGhostSuggestion();
+  }
 
-    loadWeek(currentMonday);
-  </script>
+  function findGhostMatch(val) {
+    if (!val || !allowedNames.length) return '';
+    var low = val.toLocaleLowerCase('pl-PL');
+    for (var i = 0; i < allowedNames.length; i++) {
+      var n = allowedNames[i];
+      if (n.length > val.length && n.toLocaleLowerCase('pl-PL').indexOf(low) === 0) return n;
+    }
+    return '';
+  }
+
+  function updateGhostSuggestion() {
+    var ghost = $('nameGhost');
+    if (!ghost || !nameInputEl) return;
+    var val = nameInputEl.value;
+    var match = findGhostMatch(val);
+    currentGhostMatch = match;
+    if (!match) {
+      ghost.innerHTML = '';
+      return;
+    }
+    var suffix = match.slice(val.length);
+    ghost.innerHTML = '<span class="typed-spacer">' + escHtml(val) + '</span>' + escHtml(suffix);
+  }
+
+  function acceptGhostSuggestion() {
+    if (!currentGhostMatch || !nameInputEl) return false;
+    nameInputEl.value = currentGhostMatch;
+    updateGhostSuggestion();
+    return true;
+  }
+
+  function resolveAllowedName(input) {
+    var clean = cleanFullName(input);
+    if (!clean) return '';
+    if (allowedNames.length > 0) {
+      var direct = allowedMap[canonicalNameKey(clean)];
+      if (direct) return direct;
+      return allowedMap[canonicalNameKey(toFirstLastOrder(clean))] || '';
+    }
+    return sheetsUrl && allowedLoadedFromSheet ? '' : clean;
+  }
+
+  var audioCtx = null, chimeWavUrl = null;
+  function buildChimeWavUrl() {
+    if (chimeWavUrl) return chimeWavUrl;
+    var sr = 22050, dur = 0.45, n = Math.floor(sr * dur);
+    var buf = new ArrayBuffer(44 + n * 2), view = new DataView(buf);
+    function ws(o, s) { for (var i = 0; i < s.length; i++) view.setUint8(o + i, s.charCodeAt(i)); }
+    ws(0, 'RIFF'); view.setUint32(4, 36 + n * 2, true); ws(8, 'WAVE'); ws(12, 'fmt ');
+    view.setUint32(16, 16, true); view.setUint16(20, 1, true); view.setUint16(22, 1, true);
+    view.setUint32(24, sr, true); view.setUint32(28, sr * 2, true); view.setUint16(32, 2, true); view.setUint16(34, 16, true);
+    ws(36, 'data'); view.setUint32(40, n * 2, true);
+    for (var i = 0; i < n; i++) {
+      var t = i / sr, freq = t < 0.14 ? 523.25 : 659.25, lt = t < 0.14 ? t : (t - 0.14);
+      var env = Math.exp(-lt * 11) * Math.min(1, lt * 120);
+      view.setInt16(44 + i * 2, Math.max(-32768, Math.min(32767, Math.sin(2 * Math.PI * freq * t) * env * 0.45 * 32767)), true);
+    }
+    var bytes = new Uint8Array(buf), bin = '';
+    for (var j = 0; j < bytes.length; j++) bin += String.fromCharCode(bytes[j]);
+    chimeWavUrl = 'data:audio/wav;base64,' + btoa(bin);
+    return chimeWavUrl;
+  }
+  function unlockAudioContext() {
+    try {
+      var Ctx = window.AudioContext || window.webkitAudioContext;
+      if (!Ctx) return null;
+      if (!audioCtx) audioCtx = new Ctx();
+      if (audioCtx.state === 'suspended') return audioCtx.resume();
+      return Promise.resolve();
+    } catch (e) { return Promise.resolve(); }
+  }
+  function playHtmlFallback() {
+    try { var a = new Audio(buildChimeWavUrl()); a.volume = 0.7; var p = a.play(); if (p && p.catch) p.catch(function () {}); } catch (e) {}
+  }
+  function playBookingSound() {
+    try {
+      var Ctx = window.AudioContext || window.webkitAudioContext;
+      if (!Ctx) { playHtmlFallback(); return; }
+      if (!audioCtx) audioCtx = new Ctx();
+      var run = function () {
+        try {
+          var now = audioCtx.currentTime + 0.01;
+          [523.25, 659.25].forEach(function (freq, idx) {
+            var osc = audioCtx.createOscillator(), gain = audioCtx.createGain();
+            osc.type = 'triangle';
+            osc.frequency.setValueAtTime(freq, now + idx * 0.11);
+            gain.gain.setValueAtTime(0.0001, now + idx * 0.11);
+            gain.gain.exponentialRampToValueAtTime(0.28, now + idx * 0.11 + 0.02);
+            gain.gain.exponentialRampToValueAtTime(0.0001, now + idx * 0.11 + 0.28);
+            osc.connect(gain); gain.connect(audioCtx.destination);
+            osc.start(now + idx * 0.11); osc.stop(now + idx * 0.11 + 0.30);
+          });
+        } catch (e) { playHtmlFallback(); }
+      };
+      if (audioCtx.state === 'suspended') audioCtx.resume().then(run).catch(playHtmlFallback);
+      else run();
+    } catch (e) { playHtmlFallback(); }
+  }
+
+  function isPastSlot(iso, hour) {
+    var parts = String(hour || '').split(':');
+    if (parts.length < 2) return false;
+    var dt = new Date(iso + 'T' + pad(parts[0]) + ':' + pad(parts[1]) + ':00');
+    return isNaN(dt.getTime()) ? false : dt.getTime() < Date.now();
+  }
+  function getMonday(date) {
+    var d = new Date(date.getFullYear(), date.getMonth(), date.getDate());
+    var day = d.getDay();
+    d.setDate(d.getDate() + (day === 0 ? -6 : 1 - day));
+    return d;
+  }
+  function normalizeHour(val) {
+    var s = String(val || '').trim();
+    var m = s.match(/^(\d{1,2})[:.](\d{2})/);
+    if (m) return pad(m[1]) + ':' + m[2];
+    if (/^\d{4}-\d{2}-\d{2}T/.test(s)) {
+      var d = new Date(s);
+      if (!isNaN(d.getTime())) {
+        var mins = Math.round((d.getHours() * 60 + d.getMinutes()) / 60) * 60;
+        return pad(Math.floor(mins / 60) % 24) + ':00';
+      }
+    }
+    m = s.match(/(\d{1,2}):(\d{2})/);
+    return m ? pad(m[1]) + ':' + m[2] : s;
+  }
+  function normalizeDate(val, createdAt) {
+    var s = String(val || '').trim();
+    if (!s) return '';
+    if (/^\d{4}-\d{2}-\d{2}$/.test(s)) return s;
+    if (/^\d{4}-\d{2}-\d{2}T/.test(s)) { var d = new Date(s); return isNaN(d.getTime()) ? s.slice(0, 10) : formatIso(d); }
+    var dm = s.match(/^(\d{1,2})\.(\d{1,2})\.(\d{4})/);
+    if (dm) return dm[3] + '-' + pad(dm[2]) + '-' + pad(dm[1]);
+    var parts = s.replace(/,/g, ' ').split(/\s+/), monthIdx = null, dayNum = null, year = null;
+    for (var i = 0; i < parts.length; i++) {
+      var p = parts[i], low = p.toLowerCase().slice(0, 3);
+      if (MONTHS[low] !== undefined && monthIdx === null) monthIdx = MONTHS[low];
+      else if (/^\d{4}$/.test(p)) year = parseInt(p, 10);
+      else if (/^\d{1,2}$/.test(p) && dayNum === null) dayNum = parseInt(p, 10);
+    }
+    if (monthIdx !== null && dayNum !== null) {
+      if (!year) {
+        var c = createdAt ? new Date(createdAt) : new Date(), ok = !isNaN(c.getTime());
+        var baseY = ok ? c.getFullYear() : new Date().getFullYear(), baseM = ok ? c.getMonth() : new Date().getMonth();
+        year = (baseM >= 10 && monthIdx <= 1) ? baseY + 1 : baseY;
+      }
+      return formatIso(new Date(year, monthIdx, dayNum));
+    }
+    return s;
+  }
+  function makeId(date, hour) {
+    return 'b_' + date + '_' + hour.replace(':', '-') + '_' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
+  }
+  function slotKey(iso, hour) { return normalizeDate(iso) + '|' + normalizeHour(hour); }
+  function normalizeBlockKey(item) {
+    if (typeof item === 'string') { var parts = item.split('|'); return parts.length >= 2 ? slotKey(parts[0], parts[1]) : ''; }
+    return (item && item.date && item.hour) ? slotKey(item.date, item.hour) : '';
+  }
+  function normalizeBookingItem(b) {
+    if (!b || typeof b !== 'object') return null;
+    var createdAt = b.createdAt ? String(b.createdAt) : new Date().toISOString();
+    var id = String(b.id || '').trim() || ('id_' + Date.now() + '_' + Math.random().toString(36).slice(2, 7));
+    var m = id.match(/^b_(\d{4}-\d{2}-\d{2})_(\d{2})-(\d{2})_/);
+    var date = m ? m[1] : normalizeDate(b.date, createdAt);
+    var hour = m ? (m[2] + ':' + m[3]) : normalizeHour(b.hour);
+    var name = cleanFullName(b.name);
+    if (!date || !hour || !name) return null;
+    return { id: id, date: date, hour: hour, location: String(b.location || '').trim(), name: name, createdAt: createdAt, pending: !!b.pending };
+  }
+  function loadLocalBookings() {
+    try { var arr = JSON.parse(safeGet(STORAGE_KEY) || '[]'); return Array.isArray(arr) ? arr.map(normalizeBookingItem).filter(Boolean) : []; } catch (e) { return []; }
+  }
+  function loadLocalBlocks() {
+    try {
+      var arr = JSON.parse(safeGet(BLOCKS_KEY) || '[]');
+      if (!Array.isArray(arr)) return [];
+      var out = [], seen = {};
+      arr.forEach(function (item) { var k = normalizeBlockKey(item); if (k && !seen[k]) { seen[k] = true; out.push(k); } });
+      return out;
+    } catch (e) { return []; }
+  }
+  function loadLocalAllowed() {
+    try { var arr = JSON.parse(safeGet(ALLOWED_KEY) || '[]'); return Array.isArray(arr) ? arr : []; } catch (e) { return []; }
+  }
+  function loadRetryQueue() {
+    try { var arr = JSON.parse(safeGet(RETRY_QUEUE_KEY) || '[]'); return Array.isArray(arr) ? arr.map(normalizeBookingItem).filter(Boolean) : []; } catch (e) { return []; }
+  }
+
+  var currentMonday = getMonday(new Date());
+  var viewMode = 'grid', selectedSlot = null, selectedMap = {};
+  var isAdmin = false, adminPin = '';
+  var busy = false, syncing = false, blockBusy = false, blockSeq = 0, flushingQueue = false;
+  var pendingSyncAfterEdit = false;
+  var bookings = loadLocalBookings();
+  var blockedSlots = loadLocalBlocks();
+  var retryQueue = loadRetryQueue();
+  var sheetsUrl = (safeGet(SHEETS_KEY) || DEFAULT_SHEETS_URL).trim();
+  var syncState = sheetsUrl ? 'Ładowanie...' : 'Tryb lokalny';
+  var syncLed = sheetsUrl ? 'err' : 'off';
+  var toastTimer = null, dayIdx = 0, lastMobile = isMobile();
+
+  applyAllowedList(loadLocalAllowed(), false);
+
+  var weekLabelEl = $('weekLabel'), mainEl = $('mainContainer'), selectedInfoEl = $('selectedInfo');
+  var nameInputEl = $('nameInput'), bookBtnEl = $('bookBtn'), blockToggleBtnEl = $('blockToggleBtn'), clearSelBtnEl = $('clearSelBtn'), printSheetEl = $('printSheet');
+  var bookToastEl = $('bookToast'), bookToastSubEl = $('bookToastSub');
+
+  function saveLocalBookings() { safeSet(STORAGE_KEY, JSON.stringify(bookings)); }
+  function saveLocalBlocks() { safeSet(BLOCKS_KEY, JSON.stringify(blockedSlots)); }
+  function saveRetryQueue() { safeSet(RETRY_QUEUE_KEY, JSON.stringify(retryQueue)); }
+  function isSlotBlocked(iso, hour) { return blockedSlots.indexOf(slotKey(iso, hour)) !== -1; }
+
+  function enqueueRetry(item) {
+    if (!item || !item.id) return;
+    if (!retryQueue.some(function (q) { return q.id === item.id; })) {
+      retryQueue.push(Object.assign({}, item, { pending: true }));
+      saveRetryQueue();
+    }
+  }
+  function removeRetry(id) {
+    retryQueue = retryQueue.filter(function (q) { return q.id !== id; });
+    saveRetryQueue();
+  }
+
+  function getSelectedList() { return Object.keys(selectedMap).map(function (k) { return selectedMap[k]; }); }
+  function clearSelection() { selectedMap = {}; selectedSlot = null; }
+  function setSingleSelection(slot) {
+    selectedMap = {};
+    if (slot) {
+      selectedMap[slotKey(slot.iso, slot.hour)] = { iso: slot.iso, hour: slot.hour, location: slot.location };
+      selectedSlot = { iso: slot.iso, hour: slot.hour, location: slot.location };
+    } else { selectedSlot = null; }
+  }
+  function toggleMultiSelection(slot) {
+    var k = slotKey(slot.iso, slot.hour);
+    if (selectedMap[k]) delete selectedMap[k];
+    else selectedMap[k] = { iso: slot.iso, hour: slot.hour, location: slot.location };
+    var list = getSelectedList();
+    selectedSlot = list.length ? list[list.length - 1] : null;
+  }
+
+  function isUserEditing() {
+    var modalOpen = $('adminModal') && $('adminModal').classList.contains('open');
+    var hasDraft = nameInputEl && nameInputEl.value.trim().length > 0;
+    var inputFocused = nameInputEl && document.activeElement === nameInputEl;
+    return !!(modalOpen || hasDraft || inputFocused || busy || blockBusy);
+  }
+
+  function setBookings(list) {
+    if (!Array.isArray(list)) return;
+    var serverItems = list.map(normalizeBookingItem).filter(Boolean);
+    var localPending = bookings.filter(function (b) {
+      return b.pending && !serverItems.some(function (s) { return s.id === b.id; });
+    });
+    bookings = serverItems.concat(localPending);
+    saveLocalBookings();
+  }
+  function setBlockedSlots(list) {
+    if (!Array.isArray(list)) return;
+    var out = [], seen = {};
+    list.forEach(function (item) { var k = normalizeBlockKey(item); if (k && !seen[k]) { seen[k] = true; out.push(k); } });
+    blockedSlots = out;
+    saveLocalBlocks();
+  }
+  function getWeekDays() {
+    var arr = [];
+    for (var i = 0; i < 6; i++) {
+      var d = new Date(currentMonday.getFullYear(), currentMonday.getMonth(), currentMonday.getDate() + i);
+      arr.push({ dateObj: d, iso: formatIso(d), short: formatShort(d), name: DAY_NAMES[i], sh: DAY_SHORT[i], location: DAY_LOCS[i] });
+    }
+    return arr;
+  }
+  function defaultDayIdx() {
+    var days = getWeekDays(), t = todayIso();
+    for (var i = 0; i < days.length; i++) if (days[i].iso === t) return i;
+    return 0;
+  }
+  dayIdx = defaultDayIdx();
+  function getSlotBookings(iso, hour) {
+    var h = normalizeHour(hour);
+    return bookings.filter(function (b) { return b.date === iso && b.hour === h; });
+  }
+  function ledColor(led) { return led === 'ok' ? '#16a34a' : (led === 'err' ? '#f59e0b' : '#dc2626'); }
+  function applySyncBadge(el, text, led) {
+    if (!el) return;
+    var mode = led || 'off', color = ledColor(mode);
+    el.className = 'sync-badge led-' + mode;
+    var dot = el.querySelector('.sync-led'), txt = el.querySelector('.sync-text');
+    if (!dot || !txt) {
+      el.innerHTML = '<span class="sync-led" aria-hidden="true"></span><span class="sync-text"></span>';
+      dot = el.querySelector('.sync-led'); txt = el.querySelector('.sync-text');
+    }
+    dot.style.backgroundColor = color;
+    dot.style.boxShadow = '0 0 0 3px ' + color + '33, 0 0 9px ' + color;
+    txt.textContent = text; el.title = text;
+  }
+  function setSync(text, led) { syncState = text; syncLed = led || 'off'; applySyncBadge($('syncBadge'), syncState, syncLed); }
+
+  async function parseJsonResponse(res) {
+    var txt = await res.text();
+    try { return JSON.parse(txt); } catch (e) { return { ok: false, error: 'niepoprawna odpowiedź serwera' }; }
+  }
+  function fetchWithTimeout(url, opts, ms) {
+    var controller = typeof AbortController !== 'undefined' ? new AbortController() : null;
+    var timer = controller ? setTimeout(function () { controller.abort(); }, ms || 15000) : null;
+    var merged = Object.assign({}, opts || {});
+    if (controller) merged.signal = controller.signal;
+    return fetch(url, merged).finally(function () { if (timer) clearTimeout(timer); });
+  }
+  async function api(payload, retries) {
+    var maxAttempts = (retries !== undefined ? retries : 1) + 1;
+    var lastErr = null;
+    for (var attempt = 0; attempt < maxAttempts; attempt++) {
+      try {
+        var res = await fetchWithTimeout(sheetsUrl, {
+          method: 'POST',
+          headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+          body: JSON.stringify(payload)
+        }, 18000);
+        return await parseJsonResponse(res);
+      } catch (e) {
+        lastErr = e;
+        if (attempt + 1 < maxAttempts) await sleep(600 * (attempt + 1));
+      }
+    }
+    throw lastErr;
+  }
+  async function runWithConcurrency(items, limit, worker) {
+    var results = new Array(items.length), idx = 0;
+    async function next() {
+      var i = idx++;
+      if (i >= items.length) return;
+      results[i] = await worker(items[i], i);
+      await next();
+    }
+    var runners = [];
+    for (var r = 0; r < Math.min(limit, items.length); r++) runners.push(next());
+    await Promise.all(runners);
+    return results;
+  }
+
+  async function flushRetryQueue() {
+    if (!sheetsUrl || flushingQueue || !retryQueue.length) return;
+    flushingQueue = true;
+    try {
+      var copy = retryQueue.slice();
+      var anySent = false;
+      for (var i = 0; i < copy.length; i++) {
+        var item = copy[i];
+        try {
+          var data = await api({ action: 'add', booking: item }, 0);
+          if (data && data.ok) {
+            removeRetry(item.id);
+            bookings.forEach(function (b) { if (b.id === item.id) b.pending = false; });
+            if (Array.isArray(data.bookings)) setBookings(data.bookings);
+            if (Array.isArray(data.allowed)) applyAllowedList(data.allowed, true);
+            anySent = true;
+          } else if (data && data.error) {
+            removeRetry(item.id);
+            bookings = bookings.filter(function (b) { return b.id !== item.id; });
+            saveLocalBookings();
+            anySent = true;
+          }
+        } catch (e) {
+          break;
+        }
+      }
+      if (anySent) { render(); setSync('Połączono', 'ok'); }
+    } finally { flushingQueue = false; }
+  }
+
+  async function syncFromSheets(silent) {
+    if (!sheetsUrl) { setSync('Tryb lokalny', 'off'); return; }
+    if (syncing) return;
+    if (silent && (isUserEditing() || document.hidden)) { pendingSyncAfterEdit = true; return; }
+    pendingSyncAfterEdit = false;
+    syncing = true;
+    var seqAtStart = blockSeq;
+    try {
+      if (!silent) setSync('Ładowanie...', 'err');
+      var res = await fetchWithTimeout(sheetsUrl, { method: 'GET', cache: 'no-store' }, 15000);
+      var data = await parseJsonResponse(res);
+      if (data && data.ok && Array.isArray(data.bookings)) {
+        setBookings(data.bookings);
+        if (Array.isArray(data.blocked) && seqAtStart === blockSeq && !blockBusy) setBlockedSlots(data.blocked);
+        if (Array.isArray(data.allowed)) applyAllowedList(data.allowed, true);
+        if (!isAdmin) {
+          Object.keys(selectedMap).forEach(function (k) {
+            var s = selectedMap[k];
+            if (isSlotBlocked(s.iso, s.hour)) delete selectedMap[k];
+          });
+          var rem = getSelectedList();
+          selectedSlot = rem.length ? rem[rem.length - 1] : null;
+        }
+        render();
+        setSync(retryQueue.length ? 'Oczekuje (' + retryQueue.length + ')' : 'Połączono', retryQueue.length ? 'err' : 'ok');
+        if (retryQueue.length) flushRetryQueue();
+      } else { setSync('Błąd arkusza', 'err'); }
+    } catch (e) {
+      setSync(retryQueue.length ? 'Kolejka (' + retryQueue.length + ')' : 'Brak połączenia', 'off');
+    } finally { syncing = false; }
+  }
+
+  async function toggleBlockSelectedSlots() {
+    var targets = getSelectedList();
+    if (!isAdmin || !targets.length || blockBusy) return;
+    var allBlocked = targets.every(function (s) { return isSlotBlocked(s.iso, s.hour); });
+    var wantBlock = !allBlocked;
+    var backup = blockedSlots.slice();
+    var mySeq = ++blockSeq;
+    blockBusy = true;
+
+    targets.forEach(function (s) {
+      var k = slotKey(s.iso, s.hour);
+      if (wantBlock) { if (blockedSlots.indexOf(k) === -1) blockedSlots.push(k); }
+      else blockedSlots = blockedSlots.filter(function (x) { return x !== k; });
+    });
+    saveLocalBlocks();
+    render();
+
+    if (!sheetsUrl) { blockBusy = false; updateBottomBar(); return; }
+
+    try {
+      var action = wantBlock ? 'block' : 'unblock';
+      var results = await runWithConcurrency(targets, 2, function (s) {
+        return api({ action: action, date: s.iso, hour: s.hour, pin: adminPin }, 1);
+      });
+      var firstOk = null, authErr = false, anyErr = false;
+      results.forEach(function (data) {
+        if (!data || !data.ok) {
+          anyErr = true;
+          if (data && data.error === 'unauthorized') authErr = true;
+        } else if (!firstOk) firstOk = data;
+      });
+      if (authErr) {
+        isAdmin = false; adminPin = '';
+        if (mySeq === blockSeq) { blockedSlots = backup; saveLocalBlocks(); }
+        setSync('Błąd blokady', 'err');
+        alert('Sesja administratora wygasła.');
+      } else if (anyErr) {
+        if (mySeq === blockSeq) { blockedSlots = backup; saveLocalBlocks(); }
+        setSync('Częściowy błąd', 'err');
+        syncFromSheets(true);
+      } else {
+        if (firstOk && Array.isArray(firstOk.allowed)) applyAllowedList(firstOk.allowed, true);
+        setSync('Połączono', 'ok');
+        syncFromSheets(true);
+      }
+    } catch (e) {
+      if (mySeq === blockSeq) { blockedSlots = backup; saveLocalBlocks(); }
+      setSync('Brak połączenia', 'off');
+      alert('Brak połączenia – zmiana blokady nie została zapisana w arkuszu.');
+    } finally {
+      blockBusy = false;
+      render();
+    }
+  }
+
+  async function deleteBooking(id) {
+    var backup = bookings.slice();
+    bookings = bookings.filter(function (b) { return b.id !== id; });
+    saveLocalBookings();
+    render();
+    if (!sheetsUrl) return;
+    try {
+      var data = await api({ action: 'delete', id: id, pin: adminPin }, 1);
+      if (data && data.ok) {
+        if (Array.isArray(data.bookings)) setBookings(data.bookings);
+        if (Array.isArray(data.allowed)) applyAllowedList(data.allowed, true);
+        render();
+        setSync('Połączono', 'ok');
+      } else {
+        bookings = backup; saveLocalBookings();
+        if (data && data.error === 'unauthorized') { isAdmin = false; adminPin = ''; }
+        render();
+        setSync('Błąd usuwania', 'err');
+        alert('Nie usunięto: ' + ((data && data.error) || 'błąd serwera'));
+      }
+    } catch (e) {
+      bookings = backup; saveLocalBookings(); render();
+      setSync('Brak połączenia', 'off');
+      alert('Brak połączenia – wpis NIE został usunięty.');
+    }
+  }
+
+  function hideToast() {
+    if (!bookToastEl) return;
+    bookToastEl.classList.remove('show');
+    if (toastTimer) { clearTimeout(toastTimer); toastTimer = null; }
+  }
+  function showToast(item) {
+    if (!bookToastEl) return;
+    var locText = item.location ? ' • ' + item.location : '';
+    bookToastSubEl.textContent = item.name + ' — ' + item.date + ', godz. ' + item.hour + locText;
+    bookToastEl.classList.add('show');
+    playBookingSound();
+    if (toastTimer) clearTimeout(toastTimer);
+    toastTimer = setTimeout(hideToast, TOAST_DURATION_MS);
+  }
+  if (bookToastEl) bookToastEl.addEventListener('click', hideToast);
+
+  function buildPrintSheet() {
+    if (!printSheetEl) return;
+    var days = getWeekDays(), tIso = todayIso();
+    var range = days[0].short + ' – ' + days[5].short + '.' + days[5].dateObj.getFullYear();
+    var now = new Date();
+    var stamp = pad(now.getDate()) + '.' + pad(now.getMonth() + 1) + '.' + now.getFullYear() + ', ' + pad(now.getHours()) + ':' + pad(now.getMinutes());
+    var html = '<div class="print-head"><h1 class="print-title">GRAFIK WÓZKA</h1><div class="print-range">Tydzień: ' + escHtml(range) + '</div></div>' +
+      '<table class="print-table"><thead><tr><th class="p-corner">Godz.</th>';
+    days.forEach(function (d) {
+      var isToday = d.iso === tIso, cls = d.location === 'Cmentarz' ? 'p-loc-cmentarz' : 'p-loc-netto';
+      html += '<th class="' + (isToday ? 'p-today' : '') + '"><div class="p-day-name">' + escHtml(d.name) + (isToday ? '<span class="p-today-tag">Dziś</span>' : '') + '</div>' +
+        '<div class="p-day-date">' + escHtml(d.short) + '</div><span class="p-loc ' + cls + '">' + escHtml(d.location) + '</span></th>';
+    });
+    html += '</tr></thead><tbody>';
+    HOURS.forEach(function (h) {
+      html += '<tr><td class="p-time">' + escHtml(h) + '</td>';
+      days.forEach(function (d) {
+        var list = getSlotBookings(d.iso, h), blocked = isSlotBlocked(d.iso, h), isFull = list.length >= MAX_PER_SLOT;
+        var tdCls = 'p-cell' + (d.iso === tIso ? ' p-today-col' : '') + (list.length ? ' p-has-bookings' : '') + (blocked ? ' p-blocked' : (isFull ? ' p-full' : ''));
+        html += '<td class="' + tdCls + '">';
+        if (blocked && list.length === 0) html += '<div class="p-blocked-txt">Zablokowane</div>';
+        else {
+          list.forEach(function (b) { html += '<div class="p-entry">' + escHtml(b.name) + '</div>'; });
+          if (blocked) html += '<div class="p-blocked-txt">Zablokowane</div>';
+        }
+        html += '</td>';
+      });
+      html += '</tr>';
+    });
+    html += '</tbody></table><div class="print-foot"><span>Wygenerowano: ' + escHtml(stamp) + '</span><span>Max ' + MAX_PER_SLOT + ' osoby / godz.</span></div>';
+    printSheetEl.innerHTML = html;
+  }
+
+  function stepMobileDay(delta) {
+    var days = getWeekDays();
+    var nextIdx = dayIdx + delta;
+    if (nextIdx >= days.length) {
+      currentMonday.setDate(currentMonday.getDate() + 7);
+      dayIdx = 0;
+      clearSelection();
+    } else if (nextIdx < 0) {
+      currentMonday.setDate(currentMonday.getDate() - 7);
+      dayIdx = days.length - 1;
+      clearSelection();
+    } else {
+      dayIdx = nextIdx;
+    }
+    render();
+    mainEl.scrollTop = 0;
+  }
+
+  function selectSlot(iso, hour, location, additive) {
+    var blocked = isSlotBlocked(iso, hour), past = isPastSlot(iso, hour), full = getSlotBookings(iso, hour).length >= MAX_PER_SLOT;
+    if (!isAdmin && (past || full || blocked)) return;
+    var slot = { iso: iso, hour: hour, location: location };
+    if (additive) toggleMultiSelection(slot);
+    else setSingleSelection(slot);
+    render();
+    if (!additive && !blocked && !full && !past) nameInputEl.focus();
+  }
+
+  function renderEntriesHtml(list) {
+    return list.map(function (b) {
+      return '<div class="entry' + (b.pending ? ' pending' : '') + '"><span>' + escHtml(b.name) + '</span>' +
+        (isAdmin ? '<button class="del-x" data-del-id="' + escHtml(b.id) + '" title="Usuń wpis" aria-label="Usuń">&times;</button>' : '') + '</div>';
+    }).join('');
+  }
+
+  function renderGrid(days) {
+    var tIso = todayIso();
+    var html = '<table class="schedule"><thead><tr><th class="corner">Godz.</th>';
+    days.forEach(function (d) {
+      var isToday = d.iso === tIso, cls = d.location === 'Cmentarz' ? 'loc-cmentarz' : 'loc-netto';
+      html += '<th class="' + (isToday ? 'today' : (d.iso < tIso ? 'past' : '')) + '"><div class="day-name">' + escHtml(d.name) + (isToday ? '<span class="today-tag">Dziś</span>' : '') + '</div>' +
+        '<div class="day-date">' + escHtml(d.short) + '</div><span class="loc-badge ' + cls + '">' + escHtml(d.location) + '</span></th>';
+    });
+    html += '</tr></thead><tbody>';
+    HOURS.forEach(function (h) {
+      html += '<tr><td class="time-col">' + escHtml(h) + '</td>';
+      days.forEach(function (d) {
+        var list = getSlotBookings(d.iso, h), blocked = isSlotBlocked(d.iso, h), past = isPastSlot(d.iso, h), full = list.length >= MAX_PER_SLOT;
+        var k = slotKey(d.iso, h), isMulti = !!selectedMap[k], isActive = selectedSlot && selectedSlot.iso === d.iso && selectedSlot.hour === h;
+        var classes = ['slot-cell'];
+        if (list.length) classes.push('has-bookings');
+        if (d.iso === tIso) classes.push('today');
+        if (blocked) classes.push('slot-blocked');
+        else if (past) classes.push('past');
+        else if (full) classes.push('full');
+        if (isAdmin) classes.push('admin-view');
+        if (isActive) classes.push('selected');
+        else if (isMulti) classes.push('multi-selected');
+        html += '<td class="' + classes.join(' ') + '" data-iso="' + d.iso + '" data-hour="' + h + '" data-loc="' + escHtml(d.location) + '"><div class="slot-inner">' + renderEntriesHtml(list);
+        if (blocked) html += '<div class="slot-blocked-label">Zablokowane</div>';
+        else if (past) { if (!list.length) html += '<div class="slot-past-label">Minęło</div>'; }
+        else if (!full) html += '<div class="slot-free">Wolne: ' + (MAX_PER_SLOT - list.length) + '</div>';
+        html += '</div></td>';
+      });
+      html += '</tr>';
+    });
+    html += '</tbody></table>';
+    mainEl.innerHTML = html;
+  }
+
+  function renderMobile(days) {
+    var tIso = todayIso();
+    if (dayIdx < 0 || dayIdx >= days.length) dayIdx = 0;
+    var active = days[dayIdx];
+    var html = '<div class="mobile-days">';
+    days.forEach(function (d, idx) {
+      html += '<button class="chip' + (idx === dayIdx ? ' sel' : '') + (d.iso === tIso ? ' today' : '') + '" data-day-idx="' + idx + '">' + escHtml(d.sh) + '<small>' + escHtml(d.short) + '</small></button>';
+    });
+    html += '</div><div class="day-title"><strong>' + escHtml(active.name + ', ' + active.short) + '</strong><span class="loc-badge ' + (active.location === 'Cmentarz' ? 'loc-cmentarz' : 'loc-netto') + '">' + escHtml(active.location) + '</span></div>';
+    HOURS.forEach(function (h) {
+      var list = getSlotBookings(active.iso, h), blocked = isSlotBlocked(active.iso, h), past = isPastSlot(active.iso, h), full = list.length >= MAX_PER_SLOT;
+      var k = slotKey(active.iso, h), isMulti = !!selectedMap[k], isActive = selectedSlot && selectedSlot.iso === active.iso && selectedSlot.hour === h;
+      var classes = ['hour-row'];
+      if (list.length) classes.push('has-bookings');
+      if (blocked) classes.push('slot-blocked');
+      else if (past) classes.push('past');
+      else if (full) classes.push('full');
+      if (isAdmin) classes.push('admin-view');
+      if (isActive) classes.push('selected');
+      else if (isMulti) classes.push('multi-selected');
+      html += '<div class="' + classes.join(' ') + '" data-iso="' + active.iso + '" data-hour="' + h + '" data-loc="' + escHtml(active.location) + '"><div class="hr-time">' + escHtml(h) + '</div><div class="hr-body">' + renderEntriesHtml(list);
+      if (blocked) html += '<div class="slot-blocked-label">Zablokowane</div>';
+      else if (past) { if (!list.length) html += '<div class="hr-free">Minęło</div>'; }
+      else if (!full) html += '<div class="hr-free">Wolne miejsca: ' + (MAX_PER_SLOT - list.length) + '</div>';
+      html += '</div></div>';
+    });
+    mainEl.innerHTML = html;
+  }
+
+  function renderOverview(days) {
+    var tIso = todayIso();
+    var html = '<div class="overview">';
+    days.forEach(function (d) {
+      var rows = [];
+      HOURS.forEach(function (h) {
+        var list = getSlotBookings(d.iso, h), blocked = isSlotBlocked(d.iso, h), freeCount = Math.max(0, MAX_PER_SLOT - list.length);
+        if (blocked && !list.length) {
+          rows.push('<div class="ov-row is-blocked"><span class="ov-hour">' + escHtml(h) + '</span><span class="ov-empty">Zablokowane</span></div>');
+        } else if (list.length) {
+          var extra = blocked ? ' <b>(zablok.)</b>' : (freeCount > 0 ? ' <span class="ov-free-txt">• wolne: ' + freeCount + '</span>' : '');
+          rows.push('<div class="ov-row has-bookings"><span class="ov-hour">' + escHtml(h) + '</span><span>' + escHtml(list.map(function (b) { return b.name; }).join(', ')) + extra + '</span></div>');
+        } else {
+          rows.push('<div class="ov-row is-free"><span class="ov-hour">' + escHtml(h) + '</span><span class="ov-free-txt">Wolne (' + MAX_PER_SLOT + ')</span></div>');
+        }
+      });
+      html += '<div class="ov-card' + (d.iso === tIso ? ' today' : (d.iso < tIso ? ' past' : '')) + '"><div class="ov-head"><strong>' + escHtml(d.name + ' ' + d.short) + '</strong><span class="loc-badge ' + (d.location === 'Cmentarz' ? 'loc-cmentarz' : 'loc-netto') + '">' + escHtml(d.location) + '</span></div>' +
+        '<div class="ov-list">' + rows.join('') + '</div></div>';
+    });
+    html += '</div>';
+    mainEl.innerHTML = html;
+  }
+
+  function updateBottomBar() {
+    var badgeHtml = '<span id="syncBadge" class="sync-badge led-' + syncLed + '"><span class="sync-led"></span><span class="sync-text">' + escHtml(syncState) + '</span></span>';
+    var selList = getSelectedList();
+    if (!selList.length || !selectedSlot) {
+      selectedInfoEl.innerHTML = '<span class="muted">Wybierz godzinę i wpisz imię i nazwisko</span>' + badgeHtml;
+      bookBtnEl.disabled = true;
+      blockToggleBtnEl.style.display = 'none';
+      clearSelBtnEl.style.display = 'none';
+    } else if (selList.length > 1) {
+      var allBlocked = selList.every(function (s) { return isSlotBlocked(s.iso, s.hour); });
+      selectedInfoEl.innerHTML = '<span>Zaznaczono: <b>' + selList.length + '</b> terminów</span>' + badgeHtml;
+      bookBtnEl.disabled = true;
+      clearSelBtnEl.style.display = 'inline-block';
+      if (isAdmin) {
+        blockToggleBtnEl.style.display = 'inline-block';
+        blockToggleBtnEl.disabled = blockBusy;
+        blockToggleBtnEl.textContent = blockBusy ? 'Zapisywanie...' : (allBlocked ? 'Odblokuj zaznaczone (' + selList.length + ')' : 'Zablokuj zaznaczone (' + selList.length + ')');
+        blockToggleBtnEl.classList.toggle('is-blocked', allBlocked);
+      } else { blockToggleBtnEl.style.display = 'none'; }
+    } else {
+      var blocked = isSlotBlocked(selectedSlot.iso, selectedSlot.hour);
+      var full = getSlotBookings(selectedSlot.iso, selectedSlot.hour).length >= MAX_PER_SLOT;
+      var past = isPastSlot(selectedSlot.iso, selectedSlot.hour);
+      var label = 'Wybrano: ' + selectedSlot.iso + ', ' + selectedSlot.hour + ' (' + selectedSlot.location + ')';
+      if (blocked) label += ' — <span class="warn">ZABLOKOWANE</span>';
+      selectedInfoEl.innerHTML = '<span>' + label + '</span>' + badgeHtml;
+      bookBtnEl.disabled = busy || blocked || full || past;
+      clearSelBtnEl.style.display = 'inline-block';
+      if (isAdmin) {
+        blockToggleBtnEl.style.display = 'inline-block';
+        blockToggleBtnEl.disabled = blockBusy;
+        blockToggleBtnEl.textContent = blockBusy ? 'Zapisywanie...' : (blocked ? 'Odblokuj termin' : 'Zablokuj termin');
+        blockToggleBtnEl.classList.toggle('is-blocked', blocked);
+      } else { blockToggleBtnEl.style.display = 'none'; }
+    }
+    applySyncBadge($('syncBadge'), syncState, syncLed);
+  }
+
+  function render() {
+    var days = getWeekDays();
+    weekLabelEl.textContent = days[0].short + ' – ' + days[5].short;
+    $('viewGridBtn').classList.toggle('active', viewMode === 'grid');
+    $('viewOverviewBtn').classList.toggle('active', viewMode === 'overview');
+    if (viewMode === 'overview') renderOverview(days);
+    else if (isMobile()) renderMobile(days);
+    else renderGrid(days);
+    updateBottomBar();
+  }
+
+  async function handleBook() {
+    if (busy || !selectedSlot) return;
+    if (getSelectedList().length > 1) {
+      alert('Do rezerwacji wybierz pojedynczą godzinę (kliknij „Odznacz” lub jedno okienko).');
+      return;
+    }
+    if (isSlotBlocked(selectedSlot.iso, selectedSlot.hour)) {
+      alert('Ten termin został zablokowany przez administratora.');
+      return;
+    }
+    var resolvedName = resolveAllowedName(nameInputEl.value);
+    if (!resolvedName) {
+      alert('Wybierz lub wpisz osobę z listy Dozwolone w formacie: Imię Nazwisko.');
+      nameInputEl.focus();
+      return;
+    }
+    var slotEntries = getSlotBookings(selectedSlot.iso, selectedSlot.hour);
+    if (slotEntries.length >= MAX_PER_SLOT) {
+      alert('Brak wolnych miejsc w tej godzinie.');
+      return;
+    }
+    if (slotEntries.some(function (b) { return isSamePerson(b.name, resolvedName); })) {
+      alert('Ta osoba jest już zapisana na ten termin.');
+      nameInputEl.focus();
+      return;
+    }
+
+    unlockAudioContext();
+    busy = true;
+    bookBtnEl.disabled = true;
+    var item = {
+      id: makeId(selectedSlot.iso, selectedSlot.hour),
+      date: selectedSlot.iso, hour: selectedSlot.hour, location: selectedSlot.location,
+      name: resolvedName, createdAt: new Date().toISOString(), pending: !!sheetsUrl
+    };
+    bookings.push(item);
+    saveLocalBookings();
+    nameInputEl.value = '';
+    updateGhostSuggestion();
+    bookBtnEl.classList.add('saved');
+    setTimeout(function () { bookBtnEl.classList.remove('saved'); }, 700);
+    showToast(item);
+    render();
+
+    if (!sheetsUrl) { busy = false; updateBottomBar(); return; }
+
+    try {
+      setSync('Zapisywanie...', 'err');
+      var data = await api({ action: 'add', booking: item }, 1);
+      if (data && data.ok) {
+        item.pending = false;
+        removeRetry(item.id);
+        if (Array.isArray(data.bookings)) setBookings(data.bookings);
+        if (Array.isArray(data.blocked) && !blockBusy) setBlockedSlots(data.blocked);
+        if (Array.isArray(data.allowed)) applyAllowedList(data.allowed, true);
+        setSync('Połączono', 'ok');
+      } else {
+        bookings = bookings.filter(function (b) { return b.id !== item.id; });
+        saveLocalBookings();
+        removeRetry(item.id);
+        hideToast();
+        if (Array.isArray(data && data.allowed)) applyAllowedList(data.allowed, true);
+        setSync('Błąd zapisu', 'err');
+        alert('Nie zapisano: ' + ((data && data.error) || 'termin niedostępny lub błąd serwera'));
+        syncFromSheets(true);
+      }
+    } catch (e) {
+      enqueueRetry(item);
+      setSync('Kolejka (' + retryQueue.length + ')', 'off');
+      showToast(item);
+    } finally {
+      busy = false;
+      render();
+      if (pendingSyncAfterEdit && !isUserEditing()) syncFromSheets(true);
+    }
+  }
+
+  var swipeStartX = 0, swipeStartY = 0, swipeTracking = false;
+  mainEl.addEventListener('touchstart', function (e) {
+    if (!isMobile() || viewMode !== 'grid' || e.touches.length !== 1) { swipeTracking = false; return; }
+    swipeStartX = e.touches[0].clientX;
+    swipeStartY = e.touches[0].clientY;
+    swipeTracking = true;
+  }, { passive: true });
+  mainEl.addEventListener('touchend', function (e) {
+    if (!swipeTracking || !e.changedTouches.length) return;
+    swipeTracking = false;
+    var dx = e.changedTouches[0].clientX - swipeStartX;
+    var dy = e.changedTouches[0].clientY - swipeStartY;
+    if (Math.abs(dx) > 55 && Math.abs(dx) > Math.abs(dy) * 1.3) {
+      stepMobileDay(dx < 0 ? 1 : -1);
+    }
+  }, { passive: true });
+
+  mainEl.addEventListener('click', function (e) {
+    unlockAudioContext();
+    var delBtn = e.target.closest('[data-del-id]');
+    if (delBtn) { e.stopPropagation(); if (isAdmin) deleteBooking(delBtn.getAttribute('data-del-id')); return; }
+    var chip = e.target.closest('[data-day-idx]');
+    if (chip) { dayIdx = parseInt(chip.getAttribute('data-day-idx'), 10); render(); return; }
+    var cell = e.target.closest('[data-iso][data-hour]');
+    if (cell) {
+      var additive = !!(e.ctrlKey || e.metaKey);
+      selectSlot(cell.getAttribute('data-iso'), cell.getAttribute('data-hour'), cell.getAttribute('data-loc'), additive);
+    }
+  });
+
+  document.addEventListener('keydown', function (e) {
+    var modalOpen = $('adminModal') && $('adminModal').classList.contains('open');
+    if (modalOpen) return;
+    if ((e.ctrlKey || e.metaKey) && ['ArrowUp','ArrowDown','ArrowLeft','ArrowRight'].indexOf(e.key) !== -1) {
+      var days = getWeekDays();
+      var base = selectedSlot || { iso: days[0].iso, hour: HOURS[0], location: days[0].location };
+      var dIdx = days.findIndex(function (d) { return d.iso === base.iso; });
+      var hIdx = HOURS.indexOf(base.hour);
+      if (dIdx === -1) dIdx = 0;
+      if (hIdx === -1) hIdx = 0;
+      if (e.key === 'ArrowUp') hIdx = Math.max(0, hIdx - 1);
+      if (e.key === 'ArrowDown') hIdx = Math.min(HOURS.length - 1, hIdx + 1);
+      if (e.key === 'ArrowLeft') dIdx = Math.max(0, dIdx - 1);
+      if (e.key === 'ArrowRight') dIdx = Math.min(days.length - 1, dIdx + 1);
+      var targetDay = days[dIdx], targetHour = HOURS[hIdx];
+      var targetSlot = { iso: targetDay.iso, hour: targetHour, location: targetDay.location };
+      if (isAdmin || (!isPastSlot(targetSlot.iso, targetSlot.hour) && !isSlotBlocked(targetSlot.iso, targetSlot.hour))) {
+        e.preventDefault();
+        toggleMultiSelection(targetSlot);
+        render();
+      }
+    }
+  });
+
+  $('prevWeek').addEventListener('click', function () { currentMonday.setDate(currentMonday.getDate() - 7); clearSelection(); render(); });
+  $('nextWeek').addEventListener('click', function () { currentMonday.setDate(currentMonday.getDate() + 7); clearSelection(); render(); });
+  $('todayBtn').addEventListener('click', function () { currentMonday = getMonday(new Date()); dayIdx = defaultDayIdx(); clearSelection(); render(); });
+  $('viewGridBtn').addEventListener('click', function () { viewMode = 'grid'; render(); });
+  $('viewOverviewBtn').addEventListener('click', function () { viewMode = 'overview'; render(); });
+  $('refreshBtn').addEventListener('click', function () { flushRetryQueue(); syncFromSheets(false); });
+  $('printBtn').addEventListener('click', function () { buildPrintSheet(); window.print(); });
+  clearSelBtnEl.addEventListener('click', function () { clearSelection(); render(); });
+  bookBtnEl.addEventListener('click', handleBook);
+  blockToggleBtnEl.addEventListener('click', toggleBlockSelectedSlots);
+  nameInputEl.addEventListener('input', updateGhostSuggestion);
+  nameInputEl.addEventListener('scroll', function () {
+    var g = $('nameGhost');
+    if (g) g.scrollLeft = nameInputEl.scrollLeft;
+  });
+  nameInputEl.addEventListener('keydown', function (e) {
+    if (e.key === 'Tab' && currentGhostMatch && nameInputEl.value !== currentGhostMatch) {
+      e.preventDefault();
+      acceptGhostSuggestion();
+      return;
+    }
+    if (e.key === 'ArrowRight' && currentGhostMatch && nameInputEl.value !== currentGhostMatch && nameInputEl.selectionStart === nameInputEl.value.length) {
+      e.preventDefault();
+      acceptGhostSuggestion();
+      return;
+    }
+    if (e.key === 'Enter') handleBook();
+  });
+  nameInputEl.addEventListener('blur', function () {
+    setTimeout(function () {
+      if (pendingSyncAfterEdit && !isUserEditing()) syncFromSheets(true);
+      if (retryQueue.length) flushRetryQueue();
+    }, 150);
+  });
+
+  function openAdmin() {
+    $('adminModal').classList.add('open');
+    $('pinError').textContent = ''; $('adminStatus').textContent = '';
+    $('sheetsUrlInput').value = sheetsUrl;
+    $('pinStep').style.display = isAdmin ? 'none' : 'block';
+    $('adminPanel').style.display = isAdmin ? 'flex' : 'none';
+    if (!isAdmin) $('pinInput').focus();
+  }
+  function closeAdmin() {
+    $('adminModal').classList.remove('open');
+    if (pendingSyncAfterEdit && !isUserEditing()) syncFromSheets(true);
+  }
+
+  async function submitAdminPin() {
+    if (pinVerifying) return;
+    var pin = $('pinInput').value.trim();
+    if (!pin) { $('pinError').textContent = 'Podaj kod PIN.'; $('pinInput').focus(); return; }
+    if (!sheetsUrl) { isAdmin = true; adminPin = pin; $('pinInput').value = ''; openAdmin(); render(); return; }
+    pinVerifying = true;
+    $('unlockAdminBtn').disabled = true;
+    $('pinError').textContent = '';
+    try {
+      var res = await api({ action: 'verifyPin', pin: pin }, 1);
+      if (res && res.ok) { isAdmin = true; adminPin = pin; $('pinInput').value = ''; openAdmin(); render(); }
+      else $('pinError').textContent = 'Nieprawidłowy kod PIN.';
+    } catch (e) { $('pinError').textContent = 'Błąd połączenia z serwerem.'; }
+    finally {
+      pinVerifying = false;
+      $('unlockAdminBtn').disabled = false;
+    }
+  }
+
+  $('adminBtn').addEventListener('click', openAdmin);
+  $('closeAdminBtn1').addEventListener('click', closeAdmin);
+  $('closeAdminBtn2').addEventListener('click', closeAdmin);
+  $('adminModal').addEventListener('click', function (e) { if (e.target === $('adminModal')) closeAdmin(); });
+  $('pinInput').addEventListener('keydown', function (e) { if (e.key === 'Enter') { e.preventDefault(); submitAdminPin(); } });
+  $('unlockAdminBtn').addEventListener('click', submitAdminPin);
+
+  $('logoutAdminBtn').addEventListener('click', function () { isAdmin = false; adminPin = ''; closeAdmin(); render(); });
+  $('saveSheetsBtn').addEventListener('click', function () {
+    var url = $('sheetsUrlInput').value.trim();
+    sheetsUrl = url; safeSet(SHEETS_KEY, url);
+    if (!url) { $('adminStatus').textContent = 'Zapisano tryb lokalny.'; setSync('Tryb lokalny', 'off'); render(); return; }
+    $('adminStatus').textContent = 'Zapisano link. Odświeżanie...';
+    syncFromSheets(false);
+  });
+
+  document.addEventListener('visibilitychange', function () {
+    if (!document.hidden) {
+      if (retryQueue.length) flushRetryQueue();
+      if (!isUserEditing()) syncFromSheets(true);
+    }
+  });
+  window.addEventListener('focus', function () {
+    if (retryQueue.length) flushRetryQueue();
+    if (!isUserEditing()) syncFromSheets(true);
+  });
+  window.addEventListener('resize', function () { var m = isMobile(); if (m !== lastMobile) { lastMobile = m; render(); } });
+
+  render();
+  flushRetryQueue();
+  syncFromSheets(true);
+  setInterval(function () {
+    if (retryQueue.length) flushRetryQueue();
+    syncFromSheets(true);
+  }, AUTO_SYNC_MS);
+})();
+</script>
 </body>
 </html>
