@@ -129,19 +129,57 @@
       el.className = 'status ' + (msg ? (isError ? 'err' : 'ok') : '');
     }
 
+    function assertApiConfigured() {
+      if (!API_URL || API_URL.indexOf('WKLEJ_TUTAJ') === 0 || !/^https:\/\/script\.google\.com\/macros\/s\/.+\/exec$/.test(API_URL.trim())) {
+        throw new Error('Wpisz poprawny URL Web App Apps Script (kończący się na /exec) w stałej API_URL.');
+      }
+    }
+
+    async function apiGet(url) {
+      assertApiConfigured();
+      const res = await fetch(url, { redirect: 'follow' });
+      const text = await res.text();
+      let data;
+      try {
+        data = JSON.parse(text);
+      } catch (_) {
+        if (res.status === 404) {
+          throw new Error('HTTP 404: Zły lub usunięty adres Web App. Skopiuj aktualny link /exec z Wdróż → Zarządzaj wdrożeniami.');
+        }
+        throw new Error(`API nie zwróciło JSON-a (HTTP ${res.status}). Sprawdź dostęp Web App: Wszyscy.`);
+      }
+      if (!res.ok || !data.ok) {
+        throw new Error(data.error || `Błąd odczytu (HTTP ${res.status})`);
+      }
+      return data;
+    }
+
+    async function apiPost(payload) {
+      assertApiConfigured();
+      const res = await fetch(API_URL.trim(), {
+        method: 'POST',
+        redirect: 'follow',
+        headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+        body: JSON.stringify(payload)
+      });
+      const text = await res.text();
+      let data;
+      try {
+        data = JSON.parse(text);
+      } catch (_) {
+        if (res.status === 404) {
+          throw new Error('HTTP 404: Zły lub usunięty adres Web App.');
+        }
+        throw new Error(`API nie zwróciło JSON-a (HTTP ${res.status}).`);
+      }
+      return data;
+    }
+
     async function loadWeek(mondayIso) {
       currentMonday = getClampedMonday(parseIsoLocal(mondayIso));
       setStatus('Ładowanie grafiku...', false);
       try {
-        const res = await fetch(`${API_URL}?action=state&weekStart=${encodeURIComponent(currentMonday)}`);
-        const text = await res.text();
-        let data;
-        try {
-          data = JSON.parse(text);
-        } catch (_) {
-          throw new Error(`API nie zwróciło JSON-a (HTTP ${res.status}). Sprawdź API_URL i dostęp Web App.`);
-        }
-        if (!res.ok || !data.ok) throw new Error(data.error || `Błąd odczytu (HTTP ${res.status})`);
+        const data = await apiGet(`${API_URL.trim()}?action=state&weekStart=${encodeURIComponent(currentMonday)}`);
         currentState = data.state;
         renderAll();
         setStatus('', false);
@@ -152,6 +190,7 @@
     }
 
     function renderAll() {
+      if (!currentState) return;
       document.getElementById('weekLabel').textContent = `${currentState.weekStart} – ${currentState.weekEnd} (Pn–So)`;
       renderPostersBar();
       renderSchedule();
@@ -205,17 +244,12 @@
         sel.addEventListener('change', async () => {
           const location = sel.getAttribute('data-poster-loc');
           try {
-            const res = await fetch(API_URL, {
-              method: 'POST',
-              headers: { 'Content-Type': 'text/plain;charset=utf-8' },
-              body: JSON.stringify({
-                action: 'setLocationPoster',
-                weekStart: currentState.weekStart,
-                location,
-                posterId: sel.value
-              })
+            const data = await apiPost({
+              action: 'setLocationPoster',
+              weekStart: currentState.weekStart,
+              location,
+              posterId: sel.value
             });
-            const data = await res.json();
             if (!data.ok) throw new Error(data.error || 'Błąd zapisu tytułu');
             SoundFX.success();
             setStatus(`Zapisano tytuł dla: ${location}`, false);
@@ -232,17 +266,12 @@
           const sourceLocation = btn.getAttribute('data-copy-both');
           const posterId = btn.getAttribute('data-poster-id');
           try {
-            const res = await fetch(API_URL, {
-              method: 'POST',
-              headers: { 'Content-Type': 'text/plain;charset=utf-8' },
-              body: JSON.stringify({
-                action: 'copyPosterToBoth',
-                weekStart: currentState.weekStart,
-                sourceLocation,
-                posterId
-              })
+            const data = await apiPost({
+              action: 'copyPosterToBoth',
+              weekStart: currentState.weekStart,
+              sourceLocation,
+              posterId
             });
-            const data = await res.json();
             if (!data.ok) throw new Error(data.error || 'Błąd kopiowania tytułu');
             SoundFX.success();
             setStatus('Ustawiono ten sam tytuł na obu wózkach.', false);
@@ -308,12 +337,7 @@
       const requestId = `${Date.now()}-${Math.random().toString(36).slice(2, 8)}`;
       try {
         for (let attempt = 0; attempt < 3; attempt++) {
-          const res = await fetch(API_URL, {
-            method: 'POST',
-            headers: { 'Content-Type': 'text/plain;charset=utf-8' },
-            body: JSON.stringify({ action: 'add', requestId, ...payload })
-          });
-          const data = await res.json();
+          const data = await apiPost({ action: 'add', requestId, ...payload });
           if (data.ok) {
             SoundFX.success();
             if (inputEl) inputEl.value = '';
