@@ -53,9 +53,6 @@ table.schedule th.corner{left:0;z-index:30;width:68px;font-size:12px;color:var(-
 table.schedule td.time-col{position:sticky;left:0;z-index:10;width:68px;background:var(--panel-2);color:var(--accent-dark);font-size:13px;font-weight:800;text-align:center;vertical-align:middle;padding:6px 3px;border-right:2px solid var(--row-divider)}
 table.schedule tbody tr:nth-child(odd) td.time-col{background:#e5eef9}
 table.schedule tbody tr:nth-child(even) td.time-col{background:#d7e5f6}
-table.schedule tbody tr.hidden-hour-row td.time-col{background:#e2e8f0;color:#475569}
-.hide-hour-btn{display:block;margin:4px auto 0;padding:2px 5px;font-size:9px;font-weight:800;border-radius:6px;border:1px solid #94a3b8;background:#ffffff;color:#334155;cursor:pointer;line-height:1.2}
-.hide-hour-btn.is-hidden{background:#334155;color:#ffffff;border-color:#1e293b}
 table.schedule thead th.today{background:linear-gradient(180deg,#e9f2fe 0%,#d7e8fc 100%);border-bottom:3px solid var(--today-border)}
 table.schedule thead th.past{background:#f2f5f9;opacity:.84}
 .day-name{font-size:clamp(11px,1.3vw,14px);font-weight:700;color:var(--text)}
@@ -121,7 +118,6 @@ table.schedule tbody tr:nth-child(even) td.slot-cell.today.has-bookings{backgrou
 .hour-row.full{border-left-color:var(--success);background:var(--slot-full);cursor:not-allowed}
 .hour-row.full.admin-view{cursor:pointer}
 .hour-row.slot-blocked{border-color:#cbd5e1;border-left-color:#94a3b8;box-shadow:none}
-.hour-row.hidden-hour{opacity:.78;border-style:dashed}
 .hour-row.selected{background:var(--slot-sel);outline:2.5px solid var(--accent-dark)}
 .hour-row.multi-selected{background:#d7e8fc;outline:2px dashed var(--accent)}
 .hr-time{width:64px;flex-shrink:0;font-weight:800;color:var(--accent-dark);display:flex;flex-direction:column;align-items:center;justify-content:center;font-size:14px;gap:4px}
@@ -142,8 +138,11 @@ table.schedule tbody tr:nth-child(even) td.slot-cell.today.has-bookings{backgrou
 .ov-hour{color:var(--accent-dark);font-weight:700;min-width:48px;font-size:13px}
 .ov-free-txt{font-size:13px;color:#546c88;font-weight:600}
 .ov-empty{color:var(--muted);font-size:13px;font-style:italic}
-.ov-hide-btn{margin-left:auto;padding:1px 6px;font-size:10px;font-weight:700;border-radius:5px;border:1px solid #94a3b8;background:#fff;color:#334155;cursor:pointer}
-.ov-hide-btn.is-hidden{background:#334155;color:#fff}
+.hidden-hours-box{border:1px solid var(--border);background:var(--panel-2);border-radius:12px;padding:10px 12px}
+.hidden-hours-title{font-size:13px;font-weight:700;color:var(--text);margin-bottom:8px}
+.hidden-hours-grid{display:flex;flex-wrap:wrap;gap:6px}
+.admin-hour-chip{padding:6px 10px;border-radius:8px;border:1px solid #8eaed4;background:#fff;color:var(--accent-dark);font-size:12px;font-weight:700;cursor:pointer}
+.admin-hour-chip.is-hidden{background:#334155;border-color:#1e293b;color:#fff}
 .bottom-bar{flex-shrink:0;background:linear-gradient(180deg,#ffffff 0%,#f5f9fe 100%);border-top:2px solid var(--accent);padding:10px 14px calc(10px + env(safe-area-inset-bottom));display:flex;flex-direction:column;gap:8px;box-shadow:0 -4px 16px rgba(15,32,53,.07)}
 .selected-info{font-size:14px;color:var(--text);font-weight:600;min-height:22px;display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap}
 .muted{color:var(--muted);font-weight:500}
@@ -189,7 +188,7 @@ table.schedule tbody tr:nth-child(even) td.slot-cell.today.has-bookings{backgrou
 .book-toast-sub{font-size:17px;font-weight:700;color:#f0fdf4;margin-top:6px;line-height:1.35}
 .modal-backdrop{position:fixed;inset:0;background:rgba(15,32,53,.55);backdrop-filter:blur(2px);display:none;align-items:center;justify-content:center;padding:16px;z-index:100}
 .modal-backdrop.open{display:flex}
-.modal{width:100%;max-width:440px;max-height:100%;overflow:auto;background:var(--panel);border:1px solid var(--border);border-radius:16px;padding:18px;display:flex;flex-direction:column;gap:12px;box-shadow:0 12px 32px rgba(15,32,53,.18)}
+.modal{width:100%;max-width:460px;max-height:100%;overflow:auto;background:var(--panel);border:1px solid var(--border);border-radius:16px;padding:18px;display:flex;flex-direction:column;gap:12px;box-shadow:0 12px 32px rgba(15,32,53,.18)}
 .field{display:flex;flex-direction:column;gap:5px}
 .field label{font-size:13px;color:var(--muted);font-weight:600}
 .field input{background:#fff;color:var(--text);border:1px solid var(--border);border-radius:9px;padding:10px 12px;font-size:16px}
@@ -324,12 +323,16 @@ table.schedule tbody tr:nth-child(even) td.slot-cell.today.has-bookings{backgrou
       </div>
     </div>
     <div id="adminPanel" style="display:none;flex-direction:column;gap:12px;">
+      <div class="hidden-hours-box">
+        <div class="hidden-hours-title">Ukryte godziny (do odwołania — kliknij, aby ukryć/przywrócić)</div>
+        <div class="hidden-hours-grid" id="adminHiddenHoursGrid"></div>
+      </div>
       <div class="field">
         <label for="sheetsUrlInput">Wspólny grafik (Google Apps Script URL /exec)</label>
         <input type="url" id="sheetsUrlInput" placeholder="https://script.google.com/macros/s/.../exec" />
       </div>
       <div class="status-msg" id="adminStatus"></div>
-      <div style="font-size:13px;color:var(--muted);">Tryb admina: <b>×</b> usuwa od razu; <b>Ukryj/Pokaż</b> przy godzinie ukrywa ją do odwołania; <b>Ctrl/Cmd + klik</b> zaznacza wiele terminów.</div>
+      <div style="font-size:13px;color:var(--muted);">Tryb admina: <b>×</b> usuwa od razu; ukryte godziny znikają z grafiku i wracają tylko tutaj; <b>Ctrl/Cmd + klik</b> zaznacza wiele terminów.</div>
       <div class="modal-actions">
         <button class="btn-sec" id="logoutAdminBtn">Wyłącz tryb admina</button>
         <button class="btn-pri" id="saveSheetsBtn">Zapisz link</button>
@@ -621,7 +624,6 @@ table.schedule tbody tr:nth-child(even) td.slot-cell.today.has-bookings{backgrou
   function isSlotBlocked(iso, hour) { return blockedSlots.indexOf(slotKey(iso, hour)) !== -1; }
   function isHourHidden(hour) { return hiddenHours.indexOf(normalizeHour(hour)) !== -1; }
   function getVisibleHours() {
-    if (isAdmin) return HOURS.slice();
     return HOURS.filter(function (h) { return !isHourHidden(h); });
   }
 
@@ -683,6 +685,12 @@ table.schedule tbody tr:nth-child(even) td.slot-cell.today.has-bookings{backgrou
     list.forEach(function (h) { var nh = normalizeHour(h); if (nh && !seen[nh]) { seen[nh] = true; out.push(nh); } });
     hiddenHours = out;
     saveLocalHiddenHours();
+    Object.keys(selectedMap).forEach(function (k) {
+      if (isHourHidden(selectedMap[k].hour)) delete selectedMap[k];
+    });
+    var rem = getSelectedList();
+    selectedSlot = rem.length ? rem[rem.length - 1] : null;
+    renderAdminHiddenHours();
   }
   function getWeekDays() {
     var arr = [];
@@ -765,6 +773,16 @@ table.schedule tbody tr:nth-child(even) td.slot-cell.today.has-bookings{backgrou
     return results;
   }
 
+  function renderAdminHiddenHours() {
+    var grid = $('adminHiddenHoursGrid');
+    if (!grid) return;
+    grid.innerHTML = HOURS.map(function (h) {
+      var hidden = isHourHidden(h);
+      return '<button type="button" class="admin-hour-chip' + (hidden ? ' is-hidden' : '') + '" data-admin-hour="' + escHtml(h) + '">' +
+        escHtml(h) + (hidden ? ' (ukryta)' : '') + '</button>';
+    }).join('');
+  }
+
   async function flushRetryQueue() {
     if (!sheetsUrl || flushingQueue || !retryQueue.length) return;
     flushingQueue = true;
@@ -837,7 +855,7 @@ table.schedule tbody tr:nth-child(even) td.slot-cell.today.has-bookings{backgrou
     } else {
       hiddenHours = hiddenHours.filter(function (x) { return x !== nh; });
     }
-    saveLocalHiddenHours();
+    setHiddenHours(hiddenHours);
     render();
 
     if (!sheetsUrl) { blockBusy = false; updateBottomBar(); return; }
@@ -846,17 +864,16 @@ table.schedule tbody tr:nth-child(even) td.slot-cell.today.has-bookings{backgrou
       var data = await api({ action: wantHide ? 'hideHour' : 'showHour', hour: nh, pin: adminPin }, 1);
       if (data && data.ok) {
         if (Array.isArray(data.hiddenHours)) setHiddenHours(data.hiddenHours);
+        $('adminStatus').textContent = wantHide ? ('Ukryto godzinę ' + nh + ' dla wszystkich.') : ('Przywrócono godzinę ' + nh + '.');
         setSync('Połączono', 'ok');
       } else {
-        hiddenHours = backup;
-        saveLocalHiddenHours();
+        setHiddenHours(backup);
         if (data && data.error === 'unauthorized') { isAdmin = false; adminPin = ''; }
         setSync('Błąd ukrywania', 'err');
         alert('Nie zmieniono widoczności godziny: ' + ((data && data.error) || 'błąd serwera'));
       }
     } catch (e) {
-      hiddenHours = backup;
-      saveLocalHiddenHours();
+      setHiddenHours(backup);
       setSync('Brak połączenia', 'off');
       alert('Brak połączenia – zmiana ukrycia godziny nie została zapisana.');
     } finally {
@@ -965,7 +982,7 @@ table.schedule tbody tr:nth-child(even) td.slot-cell.today.has-bookings{backgrou
 
   function updatePrintScale() {
     if (!printSheetEl) return;
-    var targetPx = 1084; // ~287mm w poziomie A4
+    var targetPx = 1084;
     var availPx = Math.max(320, window.innerWidth ? (window.innerWidth - 16) : targetPx);
     var scale = Math.min(1, availPx / targetPx);
     printSheetEl.style.setProperty('--print-scale', String(scale.toFixed(3)));
@@ -1026,12 +1043,13 @@ table.schedule tbody tr:nth-child(even) td.slot-cell.today.has-bookings{backgrou
 
   function selectSlot(iso, hour, location, additive) {
     var blocked = isSlotBlocked(iso, hour), hidden = isHourHidden(hour), past = isPastSlot(iso, hour), full = getSlotBookings(iso, hour).length >= MAX_PER_SLOT;
-    if (!isAdmin && (past || full || blocked || hidden)) return;
+    if (hidden) return;
+    if (!isAdmin && (past || full || blocked)) return;
     var slot = { iso: iso, hour: hour, location: location };
     if (additive) toggleMultiSelection(slot);
     else setSingleSelection(slot);
     render();
-    if (!additive && !blocked && !hidden && !full && !past) nameInputEl.focus();
+    if (!additive && !blocked && !full && !past) nameInputEl.focus();
   }
 
   function renderEntriesHtml(list) {
@@ -1052,10 +1070,7 @@ table.schedule tbody tr:nth-child(even) td.slot-cell.today.has-bookings{backgrou
     });
     html += '</tr></thead><tbody>';
     visibleHours.forEach(function (h) {
-      var hidden = isHourHidden(h);
-      html += '<tr class="' + (hidden ? 'hidden-hour-row' : '') + '"><td class="time-col">' + escHtml(h) +
-        (isAdmin ? '<button type="button" class="hide-hour-btn' + (hidden ? ' is-hidden' : '') + '" data-hide-hour="' + escHtml(h) + '" title="Ukryj/pokaż tę godzinę do odwołania">' + (hidden ? 'Pokaż' : 'Ukryj') + '</button>' : '') +
-        '</td>';
+      html += '<tr><td class="time-col">' + escHtml(h) + '</td>';
       days.forEach(function (d) {
         var list = getSlotBookings(d.iso, h), blocked = isSlotBlocked(d.iso, h), past = isPastSlot(d.iso, h), full = list.length >= MAX_PER_SLOT;
         var k = slotKey(d.iso, h), isMulti = !!selectedMap[k], isActive = selectedSlot && selectedSlot.iso === d.iso && selectedSlot.hour === h;
@@ -1069,8 +1084,7 @@ table.schedule tbody tr:nth-child(even) td.slot-cell.today.has-bookings{backgrou
         if (isActive) classes.push('selected');
         else if (isMulti) classes.push('multi-selected');
         html += '<td class="' + classes.join(' ') + '" data-iso="' + d.iso + '" data-hour="' + h + '" data-loc="' + escHtml(d.location) + '"><div class="slot-inner">' + renderEntriesHtml(list);
-        if (hidden && isAdmin) html += '<div class="slot-blocked-label">Ukryte</div>';
-        else if (blocked) html += '<div class="slot-blocked-label">Zablokowane</div>';
+        if (blocked) html += '<div class="slot-blocked-label">Zablokowane</div>';
         else if (past) { if (!list.length) html += '<div class="slot-past-label">Minęło</div>'; }
         else if (!full) html += '<div class="slot-free">Wolne: ' + (MAX_PER_SLOT - list.length) + '</div>';
         html += '</div></td>';
@@ -1092,11 +1106,10 @@ table.schedule tbody tr:nth-child(even) td.slot-cell.today.has-bookings{backgrou
     });
     html += '</div><div class="day-title"><strong>' + escHtml(active.name + ', ' + active.short) + '</strong><span class="loc-badge ' + (active.location === 'Cmentarz' ? 'loc-cmentarz' : 'loc-netto') + '">' + escHtml(active.location) + '</span></div>';
     visibleHours.forEach(function (h) {
-      var list = getSlotBookings(active.iso, h), blocked = isSlotBlocked(active.iso, h), hidden = isHourHidden(h), past = isPastSlot(active.iso, h), full = list.length >= MAX_PER_SLOT;
+      var list = getSlotBookings(active.iso, h), blocked = isSlotBlocked(active.iso, h), past = isPastSlot(active.iso, h), full = list.length >= MAX_PER_SLOT;
       var k = slotKey(active.iso, h), isMulti = !!selectedMap[k], isActive = selectedSlot && selectedSlot.iso === active.iso && selectedSlot.hour === h;
       var classes = ['hour-row'];
       if (list.length) classes.push('has-bookings');
-      if (hidden) classes.push('hidden-hour');
       if (blocked) classes.push('slot-blocked');
       else if (past) classes.push('past');
       else if (full) classes.push('full');
@@ -1104,10 +1117,8 @@ table.schedule tbody tr:nth-child(even) td.slot-cell.today.has-bookings{backgrou
       if (isActive) classes.push('selected');
       else if (isMulti) classes.push('multi-selected');
       html += '<div class="' + classes.join(' ') + '" data-iso="' + active.iso + '" data-hour="' + h + '" data-loc="' + escHtml(active.location) + '"><div class="hr-time">' + escHtml(h) +
-        (isAdmin ? '<button type="button" class="hide-hour-btn' + (hidden ? ' is-hidden' : '') + '" data-hide-hour="' + escHtml(h) + '">' + (hidden ? 'Pokaż' : 'Ukryj') + '</button>' : '') +
         '</div><div class="hr-body">' + renderEntriesHtml(list);
-      if (hidden && isAdmin) html += '<div class="slot-blocked-label">Ukryte</div>';
-      else if (blocked) html += '<div class="slot-blocked-label">Zablokowane</div>';
+      if (blocked) html += '<div class="slot-blocked-label">Zablokowane</div>';
       else if (past) { if (!list.length) html += '<div class="hr-free">Minęło</div>'; }
       else if (!full) html += '<div class="hr-free">Wolne miejsca: ' + (MAX_PER_SLOT - list.length) + '</div>';
       html += '</div></div>';
@@ -1122,15 +1133,14 @@ table.schedule tbody tr:nth-child(even) td.slot-cell.today.has-bookings{backgrou
     days.forEach(function (d) {
       var rows = [];
       visibleHours.forEach(function (h) {
-        var list = getSlotBookings(d.iso, h), blocked = isSlotBlocked(d.iso, h), hidden = isHourHidden(h), freeCount = Math.max(0, MAX_PER_SLOT - list.length);
-        var hideBtn = isAdmin ? '<button type="button" class="ov-hide-btn' + (hidden ? ' is-hidden' : '') + '" data-hide-hour="' + escHtml(h) + '">' + (hidden ? 'Pokaż' : 'Ukryj') + '</button>' : '';
+        var list = getSlotBookings(d.iso, h), blocked = isSlotBlocked(d.iso, h), freeCount = Math.max(0, MAX_PER_SLOT - list.length);
         if (blocked && !list.length) {
-          rows.push('<div class="ov-row is-blocked"><span class="ov-hour">' + escHtml(h) + '</span><span class="ov-empty">Zablokowane</span>' + hideBtn + '</div>');
+          rows.push('<div class="ov-row is-blocked"><span class="ov-hour">' + escHtml(h) + '</span><span class="ov-empty">Zablokowane</span></div>');
         } else if (list.length) {
           var extra = blocked ? ' <b>(zablok.)</b>' : (freeCount > 0 ? ' <span class="ov-free-txt">• wolne: ' + freeCount + '</span>' : '');
-          rows.push('<div class="ov-row has-bookings"><span class="ov-hour">' + escHtml(h) + '</span><span>' + escHtml(list.map(function (b) { return b.name; }).join(', ')) + extra + '</span>' + hideBtn + '</div>');
+          rows.push('<div class="ov-row has-bookings"><span class="ov-hour">' + escHtml(h) + '</span><span>' + escHtml(list.map(function (b) { return b.name; }).join(', ')) + extra + '</span></div>');
         } else {
-          rows.push('<div class="ov-row is-free"><span class="ov-hour">' + escHtml(h) + '</span><span class="ov-free-txt">Wolne (' + MAX_PER_SLOT + ')</span>' + hideBtn + '</div>');
+          rows.push('<div class="ov-row is-free"><span class="ov-hour">' + escHtml(h) + '</span><span class="ov-free-txt">Wolne (' + MAX_PER_SLOT + ')</span></div>');
         }
       });
       html += '<div class="ov-card' + (d.iso === tIso ? ' today' : (d.iso < tIso ? ' past' : '')) + '"><div class="ov-head"><strong>' + escHtml(d.name + ' ' + d.short) + '</strong><span class="loc-badge ' + (d.location === 'Cmentarz' ? 'loc-cmentarz' : 'loc-netto') + '">' + escHtml(d.location) + '</span></div>' +
@@ -1291,8 +1301,6 @@ table.schedule tbody tr:nth-child(even) td.slot-cell.today.has-bookings{backgrou
 
   mainEl.addEventListener('click', function (e) {
     unlockAudioContext();
-    var hideBtn = e.target.closest('[data-hide-hour]');
-    if (hideBtn) { e.stopPropagation(); if (isAdmin) toggleHideHour(hideBtn.getAttribute('data-hide-hour')); return; }
     var delBtn = e.target.closest('[data-del-id]');
     if (delBtn) { e.stopPropagation(); if (isAdmin) deleteBooking(delBtn.getAttribute('data-del-id')); return; }
     var chip = e.target.closest('[data-day-idx]');
@@ -1302,6 +1310,12 @@ table.schedule tbody tr:nth-child(even) td.slot-cell.today.has-bookings{backgrou
       var additive = !!(e.ctrlKey || e.metaKey);
       selectSlot(cell.getAttribute('data-iso'), cell.getAttribute('data-hour'), cell.getAttribute('data-loc'), additive);
     }
+  });
+
+  $('adminHiddenHoursGrid').addEventListener('click', function (e) {
+    var btn = e.target.closest('[data-admin-hour]');
+    if (!btn || !isAdmin) return;
+    toggleHideHour(btn.getAttribute('data-admin-hour'));
   });
 
   document.addEventListener('keydown', function (e) {
@@ -1371,7 +1385,8 @@ table.schedule tbody tr:nth-child(even) td.slot-cell.today.has-bookings{backgrou
     $('sheetsUrlInput').value = sheetsUrl;
     $('pinStep').style.display = isAdmin ? 'none' : 'block';
     $('adminPanel').style.display = isAdmin ? 'flex' : 'none';
-    if (!isAdmin) $('pinInput').focus();
+    if (isAdmin) renderAdminHiddenHours();
+    else $('pinInput').focus();
   }
   function closeAdmin() {
     $('adminModal').classList.remove('open');
@@ -1404,7 +1419,7 @@ table.schedule tbody tr:nth-child(even) td.slot-cell.today.has-bookings{backgrou
   $('pinInput').addEventListener('keydown', function (e) { if (e.key === 'Enter') { e.preventDefault(); submitAdminPin(); } });
   $('unlockAdminBtn').addEventListener('click', submitAdminPin);
 
-  $('logoutAdminBtn').addEventListener('click', function () { isAdmin = false; adminPin = ''; closeAdmin(); render(); });
+  $('logoutAdminBtn').addEventListener('click', function () { isAdmin = false; adminPin = ''; clearSelection(); closeAdmin(); render(); });
   $('saveSheetsBtn').addEventListener('click', function () {
     var url = $('sheetsUrlInput').value.trim();
     sheetsUrl = url; safeSet(SHEETS_KEY, url);
