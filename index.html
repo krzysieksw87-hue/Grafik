@@ -82,25 +82,15 @@ table.schedule tbody tr:nth-child(even) td.slot-cell.today.has-bookings{backgrou
 .slot-cell.selected{background:var(--slot-sel);outline:2.5px solid var(--accent-dark);outline-offset:-2px}
 .slot-cell.multi-selected{background:#d7e8fc;outline:2px dashed var(--accent);outline-offset:-2px}
 .slot-cell.slot-blocked,.hour-row.slot-blocked{
-  background:#e5eaf0 !important;
-  color:#7c8b9c;
-  cursor:not-allowed;
-  box-shadow:none;
+  background:repeating-linear-gradient(-45deg,#e9eef5,#e9eef5 6px,#dde5f0 6px,#dde5f0 12px) !important;
+  color:#64748b;cursor:not-allowed;box-shadow:none;
 }
-.slot-cell.slot-blocked .entry,.hour-row.slot-blocked .entry{opacity:.5;filter:grayscale(1)}
-.slot-cell.slot-blocked:hover:not(.admin-view),.hour-row.slot-blocked:hover:not(.admin-view){
-  background:#e5eaf0 !important;
-}
+.slot-cell.slot-blocked .entry,.hour-row.slot-blocked .entry{opacity:.65;filter:grayscale(1)}
 .slot-cell.slot-blocked.admin-view,.hour-row.slot-blocked.admin-view{cursor:pointer}
 .slot-blocked-label{
-  margin:auto 0;
-  font-size:10px;
-  font-weight:600;
-  color:#7c8b9c;
-  text-align:center;
-  letter-spacing:.2px;
-  padding:2px 4px;
-  opacity:.85;
+  margin:auto 0;font-size:10px;font-weight:800;color:#475569;text-align:center;
+  text-transform:uppercase;letter-spacing:.3px;padding:3px 4px;
+  background:rgba(255,255,255,.82);border-radius:6px;border:1px dashed #94a3b8;
 }
 .slot-inner{display:flex;flex-direction:column;gap:3px;height:100%}
 .entry{background:linear-gradient(180deg,#e4f2e9 0%,#cfe6d8 100%);border:1px solid #8fc0a3;border-radius:7px;padding:2px 5px 2px 7px;min-height:28px;font-size:clamp(11px,1.2vw,13px);font-weight:600;color:var(--text);display:flex;align-items:center;justify-content:space-between;gap:4px}
@@ -131,7 +121,7 @@ table.schedule tbody tr:nth-child(even) td.slot-cell.today.has-bookings{backgrou
 .hour-row.selected{background:var(--slot-sel);outline:2.5px solid var(--accent-dark)}
 .hour-row.multi-selected{background:#d7e8fc;outline:2px dashed var(--accent)}
 .hr-time{width:50px;flex-shrink:0;font-weight:800;color:var(--accent-dark);display:flex;align-items:center;font-size:14px}
-.hour-row.slot-blocked .hr-time{color:#7c8b9c}
+.hour-row.slot-blocked .hr-time{color:#64748b}
 .hr-body{flex:1;min-width:0;display:flex;flex-direction:column;gap:4px;justify-content:center}
 .hr-free{font-size:12px;color:#546c88}
 .hour-row.has-bookings .hr-free{color:#486254;font-weight:600}
@@ -144,7 +134,7 @@ table.schedule tbody tr:nth-child(even) td.slot-cell.today.has-bookings{backgrou
 .ov-row{display:flex;gap:8px;padding:3px 6px;border-radius:7px;align-items:baseline}
 .ov-row.has-bookings{background:var(--slot-booked)}
 .ov-row.is-free{color:var(--muted)}
-.ov-row.is-blocked{color:#7c8b9c;background:#eef2f6}
+.ov-row.is-blocked{color:#64748b;background:#eef2f6}
 .ov-hour{color:var(--accent-dark);font-weight:700;min-width:48px;font-size:13px}
 .ov-free-txt{font-size:13px;color:#546c88;font-weight:600}
 .ov-empty{color:var(--muted);font-size:13px;font-style:italic}
@@ -249,15 +239,13 @@ table.schedule tbody tr:nth-child(even) td.slot-cell.today.has-bookings{backgrou
   .p-loc-netto{background:#fbf0d9;color:#7a4f0c;border:1px solid #e2c285}
   .print-table td.p-cell{height:38px;background:#fff}
   .print-table tbody tr:nth-child(even) td.p-cell{background:#f3f7fc}
-  .print-table td.p-cell.p-has-bookings{background:#e8f3ec}
-  .print-table tbody tr:nth-child(even) td.p-cell.p-has-bookings{background:#dff0e6}
   .print-table td.p-cell.p-today-col{background:#f6faff;box-shadow:inset 2.5px 0 0 #2d63a8}
   .print-table tbody tr:nth-child(even) td.p-cell.p-today-col{background:#e6f0fc}
   .print-table td.p-cell.p-full{background:#d8ece0}
-  .print-table td.p-cell.p-blocked{background:#e5eaf0}
+  .print-table td.p-cell.p-blocked{background:repeating-linear-gradient(-45deg,#e9eef5,#e9eef5 5px,#dde5f0 5px,#dde5f0 10px)}
   .p-entry{font-size:9.5px;font-weight:700;line-height:1.2;color:#0f2035;background:linear-gradient(180deg,#e4f2e9 0%,#cfe6d8 100%);border:1px solid #8fc0a3;border-radius:5px;padding:1.5px 5px;margin-bottom:2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
   .p-entry:last-child{margin-bottom:0}
-  .p-blocked-txt{font-size:8.5px;font-weight:600;color:#7c8b9c;text-align:center;margin-top:6px}
+  .p-blocked-txt{font-size:8.5px;font-weight:800;color:#475569;text-transform:uppercase;text-align:center;margin-top:4px}
   .print-foot{display:flex;justify-content:space-between;margin-top:5px;padding:0 4px;font-size:9.5px;font-weight:600;color:#49607a}
 }
 </style>
@@ -290,7 +278,7 @@ table.schedule tbody tr:nth-child(even) td.slot-cell.today.has-bookings{backgrou
     <div class="input-row">
       <div class="name-box">
         <div class="name-ghost" id="nameGhost" aria-hidden="true"></div>
-        <input type="text" id="nameInput" class="name-input" placeholder="Imię i nazwisko (Tab uzupełnia)" autocomplete="off" autocorrect="off" spellcheck="false" maxlength="60" />
+        <input type="text" id="nameInput" class="name-input" placeholder="Imię i nazwisko (Tab lub → uzupełnia)" autocomplete="off" autocorrect="off" spellcheck="false" maxlength="60" />
       </div>
       <button class="clear-sel-btn" id="clearSelBtn" style="display:none;">Odznacz</button>
       <button class="block-toggle-btn" id="blockToggleBtn" style="display:none;">Zablokuj termin</button>
@@ -329,7 +317,7 @@ table.schedule tbody tr:nth-child(even) td.slot-cell.today.has-bookings{backgrou
         <input type="url" id="sheetsUrlInput" placeholder="https://script.google.com/macros/s/.../exec" />
       </div>
       <div class="status-msg" id="adminStatus"></div>
-      <div style="font-size:13px;color:var(--muted);">Tryb admina: <b>×</b> usuwa od razu bez potwierdzenia; <b>Ctrl + strzałki</b> / <b>Ctrl + klik</b> zaznacza wiele okienek, a przycisk na dole blokuje/odblokowuje je paczkami po 2.</div>
+      <div style="font-size:13px;color:var(--muted);">Tryb admina: <b>×</b> usuwa od razu; <b>Ctrl/Cmd + klik</b> lub <b>Ctrl/Cmd + strzałki</b> zaznacza wiele godzin; przycisk na dole blokuje/odblokowuje je po 2 równolegle.</div>
       <div class="modal-actions">
         <button class="btn-sec" id="logoutAdminBtn">Wyłącz tryb admina</button>
         <button class="btn-pri" id="saveSheetsBtn">Zapisz link</button>
@@ -375,7 +363,6 @@ table.schedule tbody tr:nth-child(even) td.slot-cell.today.has-bookings{backgrou
     try { s = s.normalize('NFC'); } catch (e) {}
     return s;
   }
-
   function canonicalNameKey(n) { return cleanFullName(n).toLocaleLowerCase('pl-PL'); }
   function toFirstLastOrder(n) {
     var parts = cleanFullName(n).split(' ');
@@ -424,12 +411,8 @@ table.schedule tbody tr:nth-child(even) td.slot-cell.today.has-bookings{backgrou
     var val = nameInputEl.value;
     var match = findGhostMatch(val);
     currentGhostMatch = match;
-    if (!match) {
-      ghost.innerHTML = '';
-      return;
-    }
-    var suffix = match.slice(val.length);
-    ghost.innerHTML = '<span class="typed-spacer">' + escHtml(val) + '</span>' + escHtml(suffix);
+    if (!match) { ghost.innerHTML = ''; return; }
+    ghost.innerHTML = '<span class="typed-spacer">' + escHtml(val) + '</span>' + escHtml(match.slice(val.length));
   }
 
   function acceptGhostSuggestion() {
@@ -711,7 +694,7 @@ table.schedule tbody tr:nth-child(even) td.slot-cell.today.has-bookings{backgrou
   }
   function fetchWithTimeout(url, opts, ms) {
     var controller = typeof AbortController !== 'undefined' ? new AbortController() : null;
-    var timer = controller ? setTimeout(function () { controller.abort(); }, ms || 15000) : null;
+    var timer = controller ? setTimeout(function () { controller.abort(); }, ms || 9000) : null;
     var merged = Object.assign({}, opts || {});
     if (controller) merged.signal = controller.signal;
     return fetch(url, merged).finally(function () { if (timer) clearTimeout(timer); });
@@ -725,11 +708,11 @@ table.schedule tbody tr:nth-child(even) td.slot-cell.today.has-bookings{backgrou
           method: 'POST',
           headers: { 'Content-Type': 'text/plain;charset=utf-8' },
           body: JSON.stringify(payload)
-        }, 18000);
+        }, 12000);
         return await parseJsonResponse(res);
       } catch (e) {
         lastErr = e;
-        if (attempt + 1 < maxAttempts) await sleep(600 * (attempt + 1));
+        if (attempt + 1 < maxAttempts) await sleep(350 * (attempt + 1));
       }
     }
     throw lastErr;
@@ -752,8 +735,7 @@ table.schedule tbody tr:nth-child(even) td.slot-cell.today.has-bookings{backgrou
     if (!sheetsUrl || flushingQueue || !retryQueue.length) return;
     flushingQueue = true;
     try {
-      var copy = retryQueue.slice();
-      var anySent = false;
+      var copy = retryQueue.slice(), anySent = false;
       for (var i = 0; i < copy.length; i++) {
         var item = copy[i];
         try {
@@ -770,9 +752,7 @@ table.schedule tbody tr:nth-child(even) td.slot-cell.today.has-bookings{backgrou
             saveLocalBookings();
             anySent = true;
           }
-        } catch (e) {
-          break;
-        }
+        } catch (e) { break; }
       }
       if (anySent) { render(); setSync('Połączono', 'ok'); }
     } finally { flushingQueue = false; }
@@ -787,7 +767,7 @@ table.schedule tbody tr:nth-child(even) td.slot-cell.today.has-bookings{backgrou
     var seqAtStart = blockSeq;
     try {
       if (!silent) setSync('Ładowanie...', 'err');
-      var res = await fetchWithTimeout(sheetsUrl, { method: 'GET', cache: 'no-store' }, 15000);
+      var res = await fetchWithTimeout(sheetsUrl, { method: 'GET', cache: 'no-store' }, 9000);
       var data = await parseJsonResponse(res);
       if (data && data.ok && Array.isArray(data.bookings)) {
         setBookings(data.bookings);
@@ -1115,7 +1095,7 @@ table.schedule tbody tr:nth-child(even) td.slot-cell.today.has-bookings{backgrou
   async function handleBook() {
     if (busy || !selectedSlot) return;
     if (getSelectedList().length > 1) {
-      alert('Do rezerwacji wybierz pojedynczą godzinę (kliknij „Odznacz” lub jedno okienko).');
+      alert('Do rezerwacji wybierz pojedynczą godzinę.');
       return;
     }
     if (isSlotBlocked(selectedSlot.iso, selectedSlot.hour)) {
@@ -1302,7 +1282,7 @@ table.schedule tbody tr:nth-child(even) td.slot-cell.today.has-bookings{backgrou
     try {
       var res = await api({ action: 'verifyPin', pin: pin }, 1);
       if (res && res.ok) { isAdmin = true; adminPin = pin; $('pinInput').value = ''; openAdmin(); render(); }
-      else $('pinError').textContent = 'Nieprawidłowy kod PIN.';
+      else $('pinError').textContent = (res && res.error && res.error !== 'unauthorized') ? res.error : 'Nieprawidłowy kod PIN.';
     } catch (e) { $('pinError').textContent = 'Błąd połączenia z serwerem.'; }
     finally {
       pinVerifying = false;
