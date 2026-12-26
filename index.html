@@ -194,6 +194,8 @@ table.schedule tbody tr:nth-child(even) td.slot-cell.today.has-bookings{backgrou
 .modal-backdrop{position:fixed;inset:0;background:rgba(15,32,53,.55);backdrop-filter:blur(2px);display:none;align-items:center;justify-content:center;padding:16px;z-index:100}
 .modal-backdrop.open{display:flex}
 .modal{width:100%;max-width:460px;max-height:100%;overflow:auto;background:var(--panel);border:1px solid var(--border);border-radius:16px;padding:18px;display:flex;flex-direction:column;gap:12px;box-shadow:0 12px 32px rgba(15,32,53,.18)}
+.guide-list{margin:0;padding-left:18px;display:flex;flex-direction:column;gap:8px;font-size:14px;line-height:1.45;color:var(--text)}
+.guide-list b{color:var(--accent-dark)}
 .field{display:flex;flex-direction:column;gap:5px}
 .field label{font-size:13px;color:var(--muted);font-weight:600}
 .field input{background:#fff;color:var(--text);border:1px solid var(--border);border-radius:9px;padding:10px 12px;font-size:16px}
@@ -298,6 +300,7 @@ body.kb-open .modal-backdrop{bottom:auto;height:var(--app-h);transform:translate
         <button id="viewGridBtn" class="active">Grafik</button>
         <button id="viewOverviewBtn">Szczegóły</button>
       </div>
+      <button class="icon-btn" id="guideBtn" title="Samouczek — jak korzystać z grafiku" aria-label="Samouczek">?</button>
       <button class="icon-btn" id="printBtn" title="Drukuj tydzień (A4 poziomo / PDF na telefonie)" aria-label="Drukuj tydzień">&#x1f5a8;</button>
       <button class="icon-btn" id="refreshBtn" title="Odśwież" aria-label="Odśwież">&#x21bb;</button>
       <button class="icon-btn" id="adminBtn" title="Administrator" aria-label="Administrator">&#x2699;</button>
@@ -329,6 +332,23 @@ body.kb-open .modal-backdrop{bottom:auto;height:var(--app-h);transform:translate
 </div>
 
 <div class="print-sheet" id="printSheet" aria-hidden="true"></div>
+
+<div class="modal-backdrop" id="guideModal" role="dialog" aria-modal="true" aria-labelledby="guideTitle">
+  <div class="modal">
+    <h2 id="guideTitle" style="margin:0;font-size:18px;">Samouczek — jak rezerwować</h2>
+    <ol class="guide-list">
+      <li><b>Wybierz dzień i godzinę:</b> na komputerze kliknij komórkę w tabeli, a na telefonie wybierz dzień na górze i dotknij wybrany wiersz godziny.</li>
+      <li><b>Wpisz imię i nazwisko:</b> użyj podpowiedzi z listy (klawisz <b>Tab</b> lub <b>→</b> na klawiaturze uzupełnia wpis), a następnie kliknij <b>Rezerwuję</b>.</li>
+      <li><b>Limit miejsc:</b> w jednej godzinie mogą być zapisane maksymalnie 2 osoby. Terminy zablokowane lub minione są nieaktywne.</li>
+      <li><b>Zmiana tygodnia i dni:</b> użyj strzałek <b>‹</b> / <b>›</b> oraz przycisku <b>Dziś</b>. Na telefonie możesz też przesuwać widok w lewo lub w prawo (swipe).</li>
+      <li><b>Podgląd i PDF:</b> przycisk <b>Szczegóły</b> pokazuje podsumowanie całego tygodnia, a ikona drukarki zapisuje grafik w formacie A4 poziomo (PDF).</li>
+      <li><b>Odświeżanie i brak sieci:</b> zielona kontrolka oznacza połączenie z arkuszem. Jeśli chwilowo nie ma internetu, rezerwacja trafi do kolejki i wyśle się po odzyskaniu sieci.</li>
+    </ol>
+    <div class="modal-actions" style="margin-top:4px;">
+      <button class="btn-pri" id="closeGuideBtn">Rozumiem</button>
+    </div>
+  </div>
+</div>
 
 <div class="modal-backdrop" id="adminModal">
   <div class="modal">
@@ -711,10 +731,11 @@ body.kb-open .modal-backdrop{bottom:auto;height:var(--app-h);transform:translate
   }
 
   function isUserEditing() {
-    var modalOpen = $('adminModal') && $('adminModal').classList.contains('open');
+    var adminOpen = $('adminModal') && $('adminModal').classList.contains('open');
+    var guideOpen = $('guideModal') && $('guideModal').classList.contains('open');
     var hasDraft = nameInputEl && nameInputEl.value.trim().length > 0;
     var inputFocused = nameInputEl && document.activeElement === nameInputEl;
-    return !!(modalOpen || hasDraft || inputFocused || inflightWrites > 0 || blockBusy);
+    return !!(adminOpen || guideOpen || hasDraft || inputFocused || inflightWrites > 0 || blockBusy);
   }
 
   function setBookings(list) {
@@ -1636,8 +1657,10 @@ body.kb-open .modal-backdrop{bottom:auto;height:var(--app-h);transform:translate
   });
 
   document.addEventListener('keydown', function (e) {
-    var modalOpen = $('adminModal') && $('adminModal').classList.contains('open');
-    if (modalOpen) return;
+    var adminOpen = $('adminModal') && $('adminModal').classList.contains('open');
+    var guideOpen = $('guideModal') && $('guideModal').classList.contains('open');
+    if (e.key === 'Escape' && guideOpen) { closeGuide(); return; }
+    if (adminOpen || guideOpen) return;
     if ((e.ctrlKey || e.metaKey) && ['ArrowUp','ArrowDown','ArrowLeft','ArrowRight'].indexOf(e.key) !== -1) {
       var days = getWeekDays();
       var visibleHours = getVisibleHours();
@@ -1702,6 +1725,17 @@ body.kb-open .modal-backdrop{bottom:auto;height:var(--app-h);transform:translate
       if (retryQueue.length) flushRetryQueue();
     }, 150);
   });
+
+  function openGuide() {
+    $('guideModal').classList.add('open');
+  }
+  function closeGuide() {
+    $('guideModal').classList.remove('open');
+    if (pendingSyncAfterEdit && !isUserEditing()) syncFromSheets(true);
+  }
+  $('guideBtn').addEventListener('click', openGuide);
+  $('closeGuideBtn').addEventListener('click', closeGuide);
+  $('guideModal').addEventListener('click', function (e) { if (e.target === $('guideModal')) closeGuide(); });
 
   function openAdmin() {
     $('adminModal').classList.add('open');
