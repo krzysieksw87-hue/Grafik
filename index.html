@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
-<title>GRAFIK WÓZKA</title>
+<title>GRAFIK WÓZKA — v13 3D</title>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js" defer></script>
 <style>
 :root{
@@ -303,6 +303,131 @@ body.kb-open .modal-backdrop{bottom:auto;height:var(--app-h);transform:translate
   .p-blocked-txt{font-size:8.5px;font-weight:800;color:#475569;text-transform:uppercase;text-align:center;margin-top:4px}
   .print-foot{display:flex;justify-content:space-between;margin-top:5px;padding:0 4px;font-size:9.5px;font-weight:600;color:#49607a}
 }
+
+/* === 3D TILES & PHYSICAL BUTTON PRESS EFFECTS (v13) === */
+.icon-btn{
+  box-shadow:0 3px 0 rgba(15,32,53,.42), 0 6px 12px rgba(15,32,53,.22), inset 0 1px 0 rgba(255,255,255,.45);
+  transition:transform .09s cubic-bezier(.22,1,.36,1), box-shadow .09s cubic-bezier(.22,1,.36,1), background .12s ease;
+}
+.icon-btn:hover:not(:disabled){
+  transform:translateY(-1px);
+  box-shadow:0 4px 0 rgba(15,32,53,.45), 0 8px 16px rgba(15,32,53,.26), inset 0 1px 0 rgba(255,255,255,.55);
+}
+.icon-btn:active:not(:disabled),.icon-btn.is-pressed{
+  transform:translateY(3px) scale(.97);
+  box-shadow:0 0 0 rgba(15,32,53,.42), inset 0 2px 5px rgba(15,32,53,.35);
+}
+.seg button{
+  transition:transform .09s cubic-bezier(.22,1,.36,1), box-shadow .09s cubic-bezier(.22,1,.36,1), background .12s ease, color .12s ease;
+}
+.seg button.active{
+  box-shadow:0 3px 0 #9db6d4, 0 5px 10px rgba(15,32,53,.18), inset 0 1px 0 #ffffff;
+}
+.seg button:active,.seg button.is-pressed{
+  transform:translateY(2px) scale(.97);
+  box-shadow:inset 0 2px 4px rgba(15,32,53,.25);
+}
+.book-btn{
+  box-shadow:0 4px 0 #122d52, 0 8px 16px rgba(18,45,82,.32), inset 0 1px 0 rgba(255,255,255,.35);
+  transition:transform .09s cubic-bezier(.22,1,.36,1), box-shadow .09s cubic-bezier(.22,1,.36,1), filter .12s ease;
+}
+.book-btn:hover:not(:disabled){
+  transform:translateY(-1px);
+  box-shadow:0 5px 0 #122d52, 0 10px 20px rgba(18,45,82,.36), inset 0 1px 0 rgba(255,255,255,.45);
+}
+.book-btn:active:not(:disabled),.book-btn.is-pressed{
+  transform:translateY(4px) scale(.98);
+  box-shadow:0 0 0 #122d52, inset 0 3px 6px rgba(10,24,45,.42);
+}
+.block-toggle-btn{
+  box-shadow:0 4px 0 #283342, 0 7px 14px rgba(15,32,53,.22), inset 0 1px 0 rgba(255,255,255,.28);
+  transition:transform .09s cubic-bezier(.22,1,.36,1), box-shadow .09s cubic-bezier(.22,1,.36,1);
+}
+.block-toggle-btn.is-blocked{
+  box-shadow:0 4px 0 #0e592b, 0 7px 14px rgba(21,128,61,.28), inset 0 1px 0 rgba(255,255,255,.3);
+}
+.block-toggle-btn:active:not(:disabled),.block-toggle-btn.is-pressed{
+  transform:translateY(4px) scale(.98);
+  box-shadow:0 0 0 #283342, inset 0 3px 6px rgba(0,0,0,.35);
+}
+.clear-sel-btn{
+  box-shadow:0 4px 0 #9fb0c5, 0 6px 12px rgba(15,32,53,.14), inset 0 1px 0 #ffffff;
+  transition:transform .09s cubic-bezier(.22,1,.36,1), box-shadow .09s cubic-bezier(.22,1,.36,1);
+}
+.clear-sel-btn:active:not(:disabled),.clear-sel-btn.is-pressed{
+  transform:translateY(4px) scale(.98);
+  box-shadow:0 0 0 #9fb0c5, inset 0 2px 5px rgba(15,32,53,.25);
+}
+.btn-sec,.btn-pri,.admin-hour-chip{
+  box-shadow:0 3px 0 rgba(15,32,53,.22), inset 0 1px 0 rgba(255,255,255,.45);
+  transition:transform .09s cubic-bezier(.22,1,.36,1), box-shadow .09s cubic-bezier(.22,1,.36,1);
+}
+.btn-pri{box-shadow:0 3px 0 #122d52, inset 0 1px 0 rgba(255,255,255,.35)}
+.btn-sec:active,.btn-pri:active,.admin-hour-chip:active,.btn-sec.is-pressed,.btn-pri.is-pressed,.admin-hour-chip.is-pressed{
+  transform:translateY(3px) scale(.97);
+  box-shadow:inset 0 2px 4px rgba(15,32,53,.28);
+}
+.chip{
+  box-shadow:0 4px 0 #a9bdd6, 0 6px 12px rgba(15,32,53,.12), inset 0 1px 0 #ffffff;
+  transition:transform .09s cubic-bezier(.22,1,.36,1), box-shadow .09s cubic-bezier(.22,1,.36,1), background .12s ease;
+}
+.chip:active,.chip.is-pressed{
+  transform:translateY(4px) scale(.97);
+  box-shadow:0 0 0 #a9bdd6, inset 0 2px 5px rgba(15,32,53,.25);
+}
+.chip.sel{
+  box-shadow:0 4px 0 #16355e, 0 7px 14px rgba(29,68,120,.3), inset 0 1px 0 rgba(255,255,255,.38);
+}
+.slot-cell{
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.85), inset 0 -3px 0 rgba(142,174,212,.28);
+  transition:transform .09s cubic-bezier(.22,1,.36,1), box-shadow .12s ease, background .12s ease;
+}
+.slot-cell:hover:not(.past):not(.full):not(.slot-blocked){
+  box-shadow:inset 0 1px 0 #ffffff, inset 0 -3px 0 rgba(45,99,168,.38), 0 4px 10px rgba(15,32,53,.12);
+}
+.slot-cell:active:not(.past):not(.full):not(.slot-blocked),.slot-cell.is-pressed{
+  box-shadow:inset 0 3px 7px rgba(15,32,53,.24) !important;
+}
+.slot-cell.today{
+  box-shadow:inset 4px 0 0 var(--today-border), inset 0 1px 0 rgba(255,255,255,.9), inset 0 -3px 0 rgba(45,99,168,.32);
+}
+.slot-cell.selected{
+  box-shadow:inset 0 3px 8px rgba(29,68,120,.26), 0 0 0 2.5px var(--accent-dark) !important;
+}
+.entry{
+  box-shadow:0 2px 0 #78ad8e, 0 3px 6px rgba(21,128,61,.16), inset 0 1px 0 rgba(255,255,255,.78);
+}
+.entry .del-x{
+  box-shadow:0 2px 0 #7f1d1d, inset 0 1px 0 rgba(255,255,255,.35);
+  transition:transform .08s ease, box-shadow .08s ease;
+}
+.entry .del-x:active,.entry .del-x.is-pressed{
+  transform:translateY(2px);
+  box-shadow:0 0 0 #7f1d1d, inset 0 2px 4px rgba(0,0,0,.35);
+}
+.hour-row{
+  box-shadow:0 5px 0 #8aa6c7, 0 10px 18px rgba(15,32,53,.16), inset 0 1px 0 rgba(255,255,255,.92);
+  transition:transform .09s cubic-bezier(.22,1,.36,1), box-shadow .12s ease, background .12s ease;
+}
+.hour-row:active:not(.past):not(.full):not(.slot-blocked),.hour-row.is-pressed{
+  transform:translateY(4px) scale(.988);
+  box-shadow:0 1px 0 #8aa6c7, inset 0 3px 7px rgba(15,32,53,.24);
+}
+.hour-row.has-bookings{
+  box-shadow:0 5px 0 #76ab8c, 0 10px 18px rgba(21,128,61,.16), inset 0 1px 0 rgba(255,255,255,.85);
+}
+.hour-row.selected{
+  box-shadow:0 2px 0 #1d4478, inset 0 3px 7px rgba(29,68,120,.22), 0 0 0 2.5px var(--accent-dark);
+}
+.ov-card{
+  box-shadow:0 6px 0 #b8c9de, 0 12px 22px rgba(15,32,53,.13), inset 0 1px 0 #ffffff;
+  transition:transform .12s ease, box-shadow .12s ease;
+}
+.ov-card:hover{
+  transform:translateY(-2px);
+  box-shadow:0 8px 0 #a9bdd6, 0 16px 26px rgba(15,32,53,.17), inset 0 1px 0 #ffffff;
+}
+
 </style>
 </head>
 <body>
@@ -1907,6 +2032,27 @@ body.kb-open .modal-backdrop{bottom:auto;height:var(--app-h);transform:translate
     if (retryQueue.length) flushRetryQueue();
     syncFromSheets(true);
   }, AUTO_SYNC_MS);
+
+  (function initPhysicalPressFeedback() {
+    var pressSelector = 'button, .chip, .slot-cell, .hour-row, .del-x';
+    var activeEl = null;
+    function clearPressed() {
+      if (activeEl) { activeEl.classList.remove('is-pressed'); activeEl = null; }
+    }
+    document.addEventListener('pointerdown', function (e) {
+      var target = e.target && e.target.closest ? e.target.closest(pressSelector) : null;
+      if (!target || target.disabled) return;
+      if (target.classList.contains('slot-cell') && !isAdmin && (target.classList.contains('past') || target.classList.contains('full') || target.classList.contains('slot-blocked'))) return;
+      if (target.classList.contains('hour-row') && !isAdmin && (target.classList.contains('past') || target.classList.contains('full') || target.classList.contains('slot-blocked'))) return;
+      clearPressed();
+      activeEl = target;
+      activeEl.classList.add('is-pressed');
+    }, { passive: true });
+    document.addEventListener('pointerup', clearPressed, { passive: true });
+    document.addEventListener('pointercancel', clearPressed, { passive: true });
+    window.addEventListener('blur', clearPressed);
+  })();
+
 })();
 </script>
 </body>
