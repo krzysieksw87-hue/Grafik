@@ -4,6 +4,7 @@
 <meta charset="UTF-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
 <title>GRAFIK WÓZKA</title>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js" defer></script>
 <style>
 :root{
   --bg:#eef3f9;
@@ -38,12 +39,14 @@ html,body{margin:0;padding:0;height:100%;font-family:-apple-system,BlinkMacSyste
 .week-nav,.controls-row{display:flex;align-items:center;gap:8px}
 .brand-title{flex:1;min-width:140px;text-align:center;font-size:clamp(15px,1.9vw,20px);font-weight:900;letter-spacing:1.2px;color:#fff;text-transform:uppercase;text-shadow:0 1px 3px rgba(15,32,53,.3);white-space:nowrap}
 .week-label{font-size:16px;font-weight:700;min-width:148px;text-align:center;color:#fff;letter-spacing:.2px}
-.icon-btn{background:rgba(255,255,255,.16);color:#fff;border:1px solid rgba(255,255,255,.32);border-radius:10px;min-width:40px;height:40px;display:inline-flex;align-items:center;justify-content:center;font-size:18px;font-weight:700;cursor:pointer;touch-action:manipulation;transition:background .12s ease,transform .08s ease}
+.icon-btn{background:rgba(255,255,255,.16);color:#fff;border:1px solid rgba(255,255,255,.32);border-radius:11px;min-width:42px;height:42px;display:inline-flex;align-items:center;justify-content:center;font-size:19px;font-weight:700;cursor:pointer;touch-action:manipulation;user-select:none;transition:background .12s ease,transform .08s ease}
 .icon-btn:hover{background:rgba(255,255,255,.26)}
-.icon-btn:active{transform:scale(.97)}
-.today-btn{padding:0 14px;font-size:14px}
-.seg{display:flex;background:rgba(15,32,53,.26);border:1px solid rgba(255,255,255,.24);border-radius:10px;padding:3px;gap:3px}
-.seg button{background:transparent;color:#e7f0fc;border:none;border-radius:7px;padding:7px 12px;font-size:14px;font-weight:600;cursor:pointer;transition:background .12s ease,color .12s ease}
+.icon-btn:active{transform:scale(.96);background:rgba(255,255,255,.34)}
+.icon-btn:disabled{opacity:.55;cursor:wait}
+.today-btn{padding:0 15px;font-size:14px}
+.seg{display:flex;background:rgba(15,32,53,.26);border:1px solid rgba(255,255,255,.24);border-radius:11px;padding:3px;gap:3px}
+.seg button{background:transparent;color:#e7f0fc;border:none;border-radius:8px;padding:8px 13px;min-height:38px;font-size:14px;font-weight:600;cursor:pointer;touch-action:manipulation;user-select:none;transition:background .12s ease,color .12s ease,transform .08s ease}
+.seg button:active{transform:scale(.97)}
 .seg button.active{background:#ffffff;color:var(--accent-dark);box-shadow:0 1px 4px rgba(15,32,53,.14)}
 .main{flex:1;min-height:160px;overflow:auto;-webkit-overflow-scrolling:touch;overscroll-behavior:contain;position:relative;background:var(--bg)}
 table.schedule{border-collapse:separate;border-spacing:0;width:100%;table-layout:fixed}
@@ -57,11 +60,11 @@ table.schedule thead th.today{background:linear-gradient(180deg,#e9f2fe 0%,#d7e8
 table.schedule thead th.past{background:#f2f5f9;opacity:.84}
 .day-name{font-size:clamp(11px,1.3vw,14px);font-weight:700;color:var(--text)}
 .day-date{font-size:11px;color:var(--muted);margin-top:2px}
-.loc-badge{display:inline-block;margin-top:4px;padding:2px 7px;border-radius:999px;font-size:10px;font-weight:700;text-transform:uppercase;letter-spacing:.3px}
+.loc-badge{display:inline-block;margin-top:4px;padding:2px 8px;border-radius:999px;font-size:10px;font-weight:700;text-transform:uppercase;letter-spacing:.3px}
 .loc-cmentarz{background:#d8e8fc;border:1px solid #8eb4e3;color:#1c3f6e}
 .loc-netto{background:#fbf0d9;border:1px solid #e2c285;color:#7a4f0c}
 .today-tag{display:inline-block;margin-left:4px;padding:1px 6px;border-radius:999px;background:var(--today-tag);color:#fff;font-size:10px;font-weight:800}
-.slot-cell{height:78px;background:var(--slot-bg);padding:4px;cursor:pointer;transition:background .1s ease;user-select:none}
+.slot-cell{height:78px;background:var(--slot-bg);padding:4px;cursor:pointer;touch-action:manipulation;transition:background .1s ease;user-select:none}
 table.schedule tbody tr:nth-child(odd) td.slot-cell{background:var(--slot-bg)}
 table.schedule tbody tr:nth-child(even) td.slot-cell{background:var(--slot-alt)}
 table.schedule tbody tr:nth-child(odd) td.slot-cell.has-bookings{background:var(--slot-booked)}
@@ -97,19 +100,21 @@ table.schedule tbody tr:nth-child(even) td.slot-cell.today.has-bookings{backgrou
 .entry.pending{border-style:dashed;opacity:.92}
 .slot-cell.past .entry,.hour-row.past .entry{opacity:.82}
 .entry span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.entry .del-x{background:var(--danger);color:#fff;border:none;border-radius:6px;font-size:18px;line-height:1;font-weight:700;min-width:34px;height:26px;cursor:pointer;flex-shrink:0;touch-action:manipulation}
+.entry .del-x{background:var(--danger);color:#fff;border:none;border-radius:6px;font-size:18px;line-height:1;font-weight:700;min-width:36px;height:30px;cursor:pointer;flex-shrink:0;touch-action:manipulation}
 .entry .del-x:active{filter:brightness(1.15)}
 .slot-free{margin-top:auto;font-size:11px;color:#486254;text-align:center;padding:2px 0;font-weight:600}
 .slot-cell:not(.has-bookings) .slot-free{color:#546c88;font-weight:500}
 .slot-past-label{margin-top:auto;font-size:10px;color:#8a99ad;text-align:center;padding:2px 0;font-weight:600}
-.mobile-days{display:flex;gap:6px;padding:8px;background:var(--panel);border-bottom:1px solid var(--border);position:sticky;top:0;z-index:5}
-.chip{flex:1;min-width:0;background:var(--panel-2);border:1px solid var(--border);border-radius:10px;color:var(--text);padding:7px 2px;text-align:center;cursor:pointer;font-size:14px;font-weight:800;touch-action:manipulation}
-.chip small{display:block;font-size:10px;color:var(--muted);font-weight:600;margin-top:1px}
-.chip.sel{background:var(--accent);border-color:var(--accent);color:#fff}
+.mobile-days{display:flex;gap:7px;padding:9px 10px;background:var(--panel);border-bottom:1px solid var(--border);position:sticky;top:0;z-index:5}
+.chip{flex:1;min-width:0;min-height:50px;background:var(--panel-2);border:1px solid var(--border);border-radius:12px;color:var(--text);padding:7px 3px;text-align:center;cursor:pointer;font-size:15px;font-weight:800;touch-action:manipulation;user-select:none;transition:transform .08s ease,background .12s ease}
+.chip:active{transform:scale(.96)}
+.chip small{display:block;font-size:11px;color:var(--muted);font-weight:600;margin-top:2px}
+.chip.sel{background:var(--accent);border-color:var(--accent);color:#fff;box-shadow:0 3px 10px rgba(29,68,120,.22)}
 .chip.sel small{color:#e6eef8}
 .chip.today{box-shadow:inset 0 -3px 0 var(--today-border)}
-.day-title{display:flex;align-items:center;gap:8px;flex-wrap:wrap;padding:10px 12px 2px;font-size:15px}
-.hour-row{display:flex;gap:10px;margin:10px 8px;background:var(--slot-bg);border:1.5px solid #9db6d4;border-left:5px solid var(--accent);border-radius:12px;padding:8px;min-height:60px;cursor:pointer;box-shadow:var(--shadow);user-select:none}
+.day-title{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;padding:12px 14px 4px;font-size:16px}
+.hour-row{display:flex;gap:10px;margin:10px 10px;background:var(--slot-bg);border:1.5px solid #9db6d4;border-left:5px solid var(--accent);border-radius:13px;padding:10px;min-height:66px;cursor:pointer;touch-action:manipulation;box-shadow:var(--shadow);user-select:none;transition:transform .08s ease,background .12s ease}
+.hour-row:active:not(.past):not(.full):not(.slot-blocked){transform:scale(.99)}
 .hour-row:nth-of-type(even){background:var(--slot-alt)}
 .hour-row.has-bookings{background:var(--slot-booked);border-color:#8fc0a3;border-left-color:var(--success)}
 .hour-row.past{border-left-color:#94a3b8;background:var(--slot-past);cursor:not-allowed;box-shadow:none}
@@ -120,7 +125,7 @@ table.schedule tbody tr:nth-child(even) td.slot-cell.today.has-bookings{backgrou
 .hour-row.slot-blocked{border-color:#cbd5e1;border-left-color:#94a3b8;box-shadow:none}
 .hour-row.selected{background:var(--slot-sel);outline:2.5px solid var(--accent-dark)}
 .hour-row.multi-selected{background:#d7e8fc;outline:2px dashed var(--accent)}
-.hr-time{width:64px;flex-shrink:0;font-weight:800;color:var(--accent-dark);display:flex;flex-direction:column;align-items:center;justify-content:center;font-size:14px;gap:4px}
+.hr-time{width:66px;flex-shrink:0;font-weight:800;color:var(--accent-dark);display:flex;flex-direction:column;align-items:center;justify-content:center;font-size:15px;gap:4px}
 .hour-row.slot-blocked .hr-time{color:#64748b}
 .hr-body{flex:1;min-width:0;display:flex;flex-direction:column;gap:4px;justify-content:center}
 .hr-free{font-size:12px;color:#546c88}
@@ -141,7 +146,7 @@ table.schedule tbody tr:nth-child(even) td.slot-cell.today.has-bookings{backgrou
 .hidden-hours-box{border:1px solid var(--border);background:var(--panel-2);border-radius:12px;padding:10px 12px}
 .hidden-hours-title{font-size:13px;font-weight:700;color:var(--text);margin-bottom:8px}
 .hidden-hours-grid{display:flex;flex-wrap:wrap;gap:6px}
-.admin-hour-chip{padding:6px 10px;border-radius:8px;border:1px solid #8eaed4;background:#fff;color:var(--accent-dark);font-size:12px;font-weight:700;cursor:pointer}
+.admin-hour-chip{padding:8px 12px;min-height:38px;border-radius:8px;border:1px solid #8eaed4;background:#fff;color:var(--accent-dark);font-size:12px;font-weight:700;cursor:pointer;touch-action:manipulation}
 .admin-hour-chip.is-hidden{background:#334155;border-color:#1e293b;color:#fff}
 .bottom-bar{flex-shrink:0;background:linear-gradient(180deg,#ffffff 0%,#f5f9fe 100%);border-top:2px solid var(--accent);padding:10px 14px calc(10px + env(safe-area-inset-bottom));display:flex;flex-direction:column;gap:8px;box-shadow:0 -4px 16px rgba(15,32,53,.07)}
 .selected-info{font-size:14px;color:var(--text);font-weight:600;min-height:22px;display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap}
@@ -163,11 +168,11 @@ table.schedule tbody tr:nth-child(even) td.slot-cell.today.has-bookings{backgrou
 .name-ghost .typed-spacer{color:transparent}
 .name-input{position:relative;z-index:1;width:100%;background:transparent;color:var(--text);border:2px solid #adc3dc;border-radius:12px;padding:12px 14px;font-size:16px;font-weight:600;font-family:inherit;outline:none;transition:border-color .12s ease,box-shadow .12s ease}
 .name-input:focus{border-color:var(--accent);box-shadow:0 0 0 3px rgba(45,99,168,.16)}
-.book-btn{background:linear-gradient(135deg,#1d4478 0%,#2d63a8 100%);color:#fff;border:none;border-radius:12px;padding:0 22px;font-size:16px;font-weight:700;cursor:pointer;min-width:124px;min-height:48px;touch-action:manipulation;box-shadow:0 3px 10px rgba(29,68,120,.25);transition:transform .12s ease}
+.book-btn{background:linear-gradient(135deg,#1d4478 0%,#2d63a8 100%);color:#fff;border:none;border-radius:12px;padding:0 22px;font-size:16px;font-weight:700;cursor:pointer;min-width:124px;min-height:50px;touch-action:manipulation;box-shadow:0 3px 10px rgba(29,68,120,.25);transition:transform .12s ease}
 .book-btn:hover{filter:brightness(1.06)}
 .book-btn:disabled{opacity:.55;cursor:not-allowed;box-shadow:none}
 .book-btn.saved{background:var(--success);animation:btnPop .42s cubic-bezier(.22,1,.36,1)}
-.block-toggle-btn,.clear-sel-btn{background:#475569;color:#fff;border:none;border-radius:12px;padding:0 14px;font-size:14px;font-weight:700;cursor:pointer;min-height:48px;white-space:nowrap}
+.block-toggle-btn,.clear-sel-btn{background:#475569;color:#fff;border:none;border-radius:12px;padding:0 14px;font-size:14px;font-weight:700;cursor:pointer;min-height:50px;white-space:nowrap;touch-action:manipulation}
 .block-toggle-btn.is-blocked{background:var(--success)}
 .block-toggle-btn:disabled{opacity:.65;cursor:wait}
 .clear-sel-btn{background:#e2e8f0;color:#0f2035;border:1px solid #cbd5e1}
@@ -193,19 +198,29 @@ table.schedule tbody tr:nth-child(even) td.slot-cell.today.has-bookings{backgrou
 .field label{font-size:13px;color:var(--muted);font-weight:600}
 .field input{background:#fff;color:var(--text);border:1px solid var(--border);border-radius:9px;padding:10px 12px;font-size:16px}
 .modal-actions{display:flex;justify-content:flex-end;gap:8px;flex-wrap:wrap}
-.btn-sec,.btn-pri{border-radius:9px;padding:10px 14px;font-size:14px;font-weight:600;cursor:pointer}
+.btn-sec,.btn-pri{border-radius:9px;padding:10px 14px;min-height:42px;font-size:14px;font-weight:600;cursor:pointer;touch-action:manipulation}
 .btn-sec{background:var(--panel-2);border:1px solid var(--border);color:var(--text)}
 .btn-pri{background:var(--accent);border:none;color:#fff}
 .status-msg{font-size:13px;color:var(--success);min-height:16px}
 .status-msg.err{color:var(--danger)}
 .print-sheet{display:none}
 @media (max-width:920px){.brand-title{order:-1;flex:1 1 100%;font-size:16px;padding-bottom:2px}}
+@media (max-width:759px){
+  .topbar{padding:10px 10px 12px;gap:9px}
+  .week-nav{flex:1 1 100%;justify-content:space-between;gap:6px}
+  .week-label{flex:1;min-width:0;font-size:16px;font-weight:800;padding:0 4px}
+  .controls-row{flex:1 1 100%;justify-content:space-between;gap:7px}
+  .week-nav .icon-btn{min-width:48px;height:46px;font-size:22px;border-radius:12px}
+  .week-nav .today-btn{padding:0 16px;height:46px;font-size:15px;font-weight:800}
+  .seg{flex:1;height:46px;padding:3px}
+  .seg button{flex:1;height:100%;padding:0 10px;font-size:15px;font-weight:700;border-radius:9px}
+  .controls-row > .icon-btn{min-width:46px;height:46px;font-size:20px;border-radius:12px}
+  #adminBtn{min-width:42px;height:46px;font-size:18px;opacity:.88;background:rgba(15,32,53,.22)}
+}
 @media (max-width:560px){
-  .topbar{padding:8px;gap:6px}.week-nav,.controls-row{gap:6px}.week-label{min-width:0;font-size:14px;padding:0 2px}
-  .icon-btn{min-width:38px;height:38px}.today-btn{padding:0 10px;font-size:13px}.seg button{padding:6px 9px;font-size:13px}
   .book-toast{padding:18px 20px;gap:14px}.book-toast-title{font-size:19px}.book-toast-sub{font-size:15px}
 }
-@media (max-height:480px){.bottom-bar{padding-top:6px;padding-bottom:calc(6px + env(safe-area-inset-bottom))}.name-input,.name-ghost{padding:8px 12px}.book-btn,.block-toggle-btn,.clear-sel-btn{min-height:40px}}
+@media (max-height:480px){.bottom-bar{padding-top:6px;padding-bottom:calc(6px + env(safe-area-inset-bottom))}.name-input,.name-ghost{padding:8px 12px}.book-btn,.block-toggle-btn,.clear-sel-btn{min-height:42px}}
 body.kb-open .main{min-height:0}
 body.kb-open .modal-backdrop{bottom:auto;height:var(--app-h);transform:translateY(var(--app-top,0px));align-items:flex-start;overflow:auto}
 @media (max-width:759px),(max-height:520px){
@@ -283,7 +298,7 @@ body.kb-open .modal-backdrop{bottom:auto;height:var(--app-h);transform:translate
         <button id="viewGridBtn" class="active">Grafik</button>
         <button id="viewOverviewBtn">Szczegóły</button>
       </div>
-      <button class="icon-btn" id="printBtn" title="Drukuj tydzień (A4 poziomo, kolor)" aria-label="Drukuj tydzień">&#x1f5a8;</button>
+      <button class="icon-btn" id="printBtn" title="Drukuj tydzień (A4 poziomo / PDF na telefonie)" aria-label="Drukuj tydzień">&#x1f5a8;</button>
       <button class="icon-btn" id="refreshBtn" title="Odśwież" aria-label="Odśwież">&#x21bb;</button>
       <button class="icon-btn" id="adminBtn" title="Administrator" aria-label="Administrator">&#x2699;</button>
     </div>
@@ -377,6 +392,11 @@ body.kb-open .modal-backdrop{bottom:auto;height:var(--app-h);transform:translate
   function formatShort(d) { return pad(d.getDate()) + '.' + pad(d.getMonth() + 1); }
   function todayIso() { return formatIso(new Date()); }
   function isMobile() { return window.matchMedia('(max-width: 759px)').matches; }
+  function isMobileDeviceForPdf() {
+    var ua = navigator.userAgent || '';
+    var touchMobile = /Android|webOS|iPhone|iPad|iPod|BlackBerry|IEMobile|Opera Mini/i.test(ua);
+    return isMobile() || touchMobile || (navigator.maxTouchPoints > 1 && window.innerWidth <= 1024);
+  }
   function sleep(ms) { return new Promise(function (r) { setTimeout(r, ms); }); }
   function escHtml(s) {
     return String(s || '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
@@ -1048,6 +1068,273 @@ body.kb-open .modal-backdrop{bottom:auto;height:var(--app-h);transform:translate
     printSheetEl.innerHTML = html;
   }
 
+  function roundRectPath(ctx, x, y, w, h, r) {
+    var rad = Math.min(r, w / 2, h / 2);
+    ctx.beginPath();
+    ctx.moveTo(x + rad, y);
+    ctx.arcTo(x + w, y, x + w, y + h, rad);
+    ctx.arcTo(x + w, y + h, x, y + h, rad);
+    ctx.arcTo(x, y + h, x, y, rad);
+    ctx.arcTo(x, y, x + w, y, rad);
+    ctx.closePath();
+  }
+
+  function drawTruncatedText(ctx, text, x, y, maxW) {
+    var s = String(text || '');
+    if (ctx.measureText(s).width <= maxW) { ctx.fillText(s, x, y); return; }
+    var ell = '…';
+    while (s.length > 0 && ctx.measureText(s + ell).width > maxW) s = s.slice(0, -1);
+    ctx.fillText(s + ell, x, y);
+  }
+
+  function generateMobilePdf() {
+    var printBtn = $('printBtn');
+    if (printBtn) printBtn.disabled = true;
+    try {
+      var days = getWeekDays(), tIso = todayIso();
+      var hoursToPrint = getVisibleHours();
+      if (!hoursToPrint.length) hoursToPrint = HOURS.slice();
+
+      var W = 1754, H = 1240;
+      var PAD = 28;
+      var canvas = document.createElement('canvas');
+      canvas.width = W; canvas.height = H;
+      var ctx = canvas.getContext('2d');
+      var FONT = '-apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif';
+
+      ctx.fillStyle = '#eef3f9';
+      ctx.fillRect(0, 0, W, H);
+
+      var headH = 68;
+      var headGrad = ctx.createLinearGradient(PAD, PAD, W - PAD, PAD + headH);
+      headGrad.addColorStop(0, '#1d4478');
+      headGrad.addColorStop(0.58, '#2d63a8');
+      headGrad.addColorStop(1, '#3a74bd');
+      roundRectPath(ctx, PAD, PAD, W - PAD * 2, headH, 14);
+      ctx.fillStyle = headGrad;
+      ctx.fill();
+
+      ctx.fillStyle = '#ffffff';
+      ctx.textBaseline = 'middle';
+      ctx.textAlign = 'left';
+      ctx.font = '900 30px ' + FONT;
+      ctx.fillText('GRAFIK WÓZKA', PAD + 26, PAD + headH / 2 + 1);
+
+      var rangeText = 'Tydzień: ' + days[0].short + ' – ' + days[5].short + '.' + days[5].dateObj.getFullYear();
+      ctx.font = '800 20px ' + FONT;
+      var rW = ctx.measureText(rangeText).width + 34;
+      roundRectPath(ctx, W - PAD - 22 - rW, PAD + 16, rW, headH - 32, 999);
+      ctx.fillStyle = 'rgba(255,255,255,0.18)';
+      ctx.fill();
+      ctx.strokeStyle = 'rgba(255,255,255,0.4)';
+      ctx.lineWidth = 2;
+      ctx.stroke();
+      ctx.fillStyle = '#ffffff';
+      ctx.textAlign = 'center';
+      ctx.fillText(rangeText, W - PAD - 22 - rW / 2, PAD + headH / 2 + 1);
+
+      var tableTop = PAD + headH + 14;
+      var footH = 34;
+      var tableH = H - tableTop - PAD - footH;
+      var tableW = W - PAD * 2;
+      var timeColW = 92;
+      var dayColW = (tableW - timeColW) / 6;
+      var thH = 82;
+      var rowH = (tableH - thH) / hoursToPrint.length;
+
+      ctx.save();
+      roundRectPath(ctx, PAD, tableTop, tableW, tableH, 14);
+      ctx.fillStyle = '#ffffff';
+      ctx.fill();
+      ctx.clip();
+
+      ctx.fillStyle = '#f5f9fe';
+      ctx.fillRect(PAD, tableTop, timeColW, thH);
+      ctx.fillStyle = '#49607a';
+      ctx.font = '800 17px ' + FONT;
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      ctx.fillText('Godz.', PAD + timeColW / 2, tableTop + thH / 2);
+
+      days.forEach(function (d, dIdx) {
+        var x = PAD + timeColW + dIdx * dayColW;
+        var isToday = d.iso === tIso;
+        if (isToday) {
+          var tg = ctx.createLinearGradient(x, tableTop, x, tableTop + thH);
+          tg.addColorStop(0, '#e9f2fe');
+          tg.addColorStop(1, '#d7e8fc');
+          ctx.fillStyle = tg;
+        } else {
+          ctx.fillStyle = '#ffffff';
+        }
+        ctx.fillRect(x, tableTop, dayColW, thH);
+
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+        ctx.fillStyle = '#0f2035';
+        ctx.font = '800 20px ' + FONT;
+        var titleStr = d.name + (isToday ? ' (Dziś)' : '');
+        ctx.fillText(titleStr, x + dayColW / 2, tableTop + 21);
+
+        ctx.fillStyle = '#49607a';
+        ctx.font = '600 15px ' + FONT;
+        ctx.fillText(d.short, x + dayColW / 2, tableTop + 42);
+
+        var locText = d.location.toUpperCase();
+        ctx.font = '800 12px ' + FONT;
+        var lw = ctx.measureText(locText).width + 20;
+        roundRectPath(ctx, x + (dayColW - lw) / 2, tableTop + 53, lw, 21, 999);
+        if (d.location === 'Cmentarz') {
+          ctx.fillStyle = '#d8e8fc'; ctx.fill();
+          ctx.strokeStyle = '#8eb4e3'; ctx.lineWidth = 1.5; ctx.stroke();
+          ctx.fillStyle = '#1c3f6e';
+        } else {
+          ctx.fillStyle = '#fbf0d9'; ctx.fill();
+          ctx.strokeStyle = '#e2c285'; ctx.lineWidth = 1.5; ctx.stroke();
+          ctx.fillStyle = '#7a4f0c';
+        }
+        ctx.fillText(locText, x + dayColW / 2, tableTop + 64);
+      });
+
+      hoursToPrint.forEach(function (h, rIdx) {
+        var y = tableTop + thH + rIdx * rowH;
+        var isEven = (rIdx % 2) === 1;
+
+        ctx.fillStyle = isEven ? '#d7e5f6' : '#e5eef9';
+        ctx.fillRect(PAD, y, timeColW, rowH);
+        ctx.fillStyle = '#1d4478';
+        ctx.font = '800 18px ' + FONT;
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+        ctx.fillText(h, PAD + timeColW / 2, y + rowH / 2);
+
+        days.forEach(function (d, dIdx) {
+          var x = PAD + timeColW + dIdx * dayColW;
+          var list = getSlotBookings(d.iso, h);
+          var blocked = isSlotBlocked(d.iso, h);
+          var isFull = list.length >= MAX_PER_SLOT;
+          var isToday = d.iso === tIso;
+
+          if (blocked) {
+            ctx.fillStyle = '#e9eef5';
+            ctx.fillRect(x, y, dayColW, rowH);
+            ctx.save();
+            ctx.beginPath(); ctx.rect(x, y, dayColW, rowH); ctx.clip();
+            ctx.strokeStyle = '#d3dce8';
+            ctx.lineWidth = 7;
+            for (var sx = x - rowH; sx < x + dayColW + rowH; sx += 18) {
+              ctx.beginPath(); ctx.moveTo(sx, y + rowH); ctx.lineTo(sx + rowH, y); ctx.stroke();
+            }
+            ctx.restore();
+          } else if (isFull) {
+            ctx.fillStyle = '#d8ece0';
+            ctx.fillRect(x, y, dayColW, rowH);
+          } else if (isToday) {
+            ctx.fillStyle = isEven ? '#e6f0fc' : '#f6faff';
+            ctx.fillRect(x, y, dayColW, rowH);
+            ctx.fillStyle = '#2d63a8';
+            ctx.fillRect(x, y, 4, rowH);
+          } else {
+            ctx.fillStyle = isEven ? '#f3f7fc' : '#ffffff';
+            ctx.fillRect(x, y, dayColW, rowH);
+          }
+
+          var cellPadX = 7, cellPadY = 6;
+          var entryH = Math.min(34, Math.max(22, (rowH - cellPadY * 2 - 4) / 2));
+          var entryGap = 4;
+
+          if (blocked && list.length === 0) {
+            ctx.fillStyle = '#475569';
+            ctx.font = '800 13px ' + FONT;
+            ctx.textAlign = 'center';
+            ctx.textBaseline = 'middle';
+            ctx.fillText('ZABLOKOWANE', x + dayColW / 2, y + rowH / 2);
+          } else {
+            list.forEach(function (b, bIdx) {
+              var ey = y + cellPadY + bIdx * (entryH + entryGap);
+              if (ey + entryH > y + rowH - 2) return;
+              var eg = ctx.createLinearGradient(x, ey, x, ey + entryH);
+              eg.addColorStop(0, '#e4f2e9');
+              eg.addColorStop(1, '#cfe6d8');
+              roundRectPath(ctx, x + cellPadX, ey, dayColW - cellPadX * 2, entryH, 6);
+              ctx.fillStyle = eg;
+              ctx.fill();
+              ctx.strokeStyle = '#8fc0a3';
+              ctx.lineWidth = 1.5;
+              ctx.stroke();
+
+              ctx.fillStyle = '#0f2035';
+              ctx.font = '700 ' + Math.min(16, Math.max(12, Math.floor(entryH * 0.52))) + 'px ' + FONT;
+              ctx.textAlign = 'left';
+              ctx.textBaseline = 'middle';
+              drawTruncatedText(ctx, b.name, x + cellPadX + 8, ey + entryH / 2 + 0.5, dayColW - cellPadX * 2 - 16);
+            });
+            if (blocked) {
+              ctx.fillStyle = '#475569';
+              ctx.font = '800 11px ' + FONT;
+              ctx.textAlign = 'center';
+              ctx.textBaseline = 'bottom';
+              ctx.fillText('ZABLOKOWANE', x + dayColW / 2, y + rowH - 4);
+            }
+          }
+        });
+      });
+
+      ctx.strokeStyle = '#c9d7e8';
+      ctx.lineWidth = 1.5;
+      for (var c = 1; c < 6; c++) {
+        var lx = PAD + timeColW + c * dayColW;
+        ctx.beginPath(); ctx.moveTo(lx, tableTop); ctx.lineTo(lx, tableTop + tableH); ctx.stroke();
+      }
+      ctx.strokeStyle = '#8eaed4';
+      ctx.lineWidth = 2.5;
+      ctx.beginPath(); ctx.moveTo(PAD + timeColW, tableTop); ctx.lineTo(PAD + timeColW, tableTop + tableH); ctx.stroke();
+
+      for (var r = 1; r < hoursToPrint.length; r++) {
+        var ly = tableTop + thH + r * rowH;
+        ctx.beginPath(); ctx.moveTo(PAD, ly); ctx.lineTo(PAD + tableW, ly); ctx.stroke();
+      }
+
+      ctx.strokeStyle = '#2d63a8';
+      ctx.lineWidth = 3.5;
+      ctx.beginPath(); ctx.moveTo(PAD, tableTop + thH); ctx.lineTo(PAD + tableW, tableTop + thH); ctx.stroke();
+
+      ctx.restore();
+
+      roundRectPath(ctx, PAD, tableTop, tableW, tableH, 14);
+      ctx.strokeStyle = '#9db6d4';
+      ctx.lineWidth = 2.5;
+      ctx.stroke();
+
+      var stampDate = new Date();
+      var stamp = pad(stampDate.getDate()) + '.' + pad(stampDate.getMonth() + 1) + '.' + stampDate.getFullYear() + ', ' + pad(stampDate.getHours()) + ':' + pad(stampDate.getMinutes());
+      ctx.fillStyle = '#49607a';
+      ctx.font = '600 16px ' + FONT;
+      ctx.textBaseline = 'middle';
+      ctx.textAlign = 'left';
+      ctx.fillText('Wygenerowano: ' + stamp, PAD + 6, H - PAD - 12);
+      ctx.textAlign = 'right';
+      ctx.fillText('Max ' + MAX_PER_SLOT + ' osoby / godz.', W - PAD - 6, H - PAD - 12);
+
+      var JsPdfCtor = (window.jspdf && window.jspdf.jsPDF) || window.jsPDF;
+      if (!JsPdfCtor) {
+        buildPrintSheet();
+        window.print();
+        return;
+      }
+      var pdf = new JsPdfCtor({ orientation: 'landscape', unit: 'mm', format: 'a4', compress: true });
+      var imgData = canvas.toDataURL('image/jpeg', 0.92);
+      pdf.addImage(imgData, 'JPEG', 0, 0, 297, 210, undefined, 'FAST');
+      var fileName = 'grafik-wozka_' + days[0].iso + '_' + days[5].iso + '.pdf';
+      pdf.save(fileName);
+    } catch (err) {
+      buildPrintSheet();
+      window.print();
+    } finally {
+      if (printBtn) printBtn.disabled = false;
+    }
+  }
+
   function stepMobileDay(delta) {
     var days = getWeekDays();
     var nextIdx = dayIdx + delta;
@@ -1074,7 +1361,7 @@ body.kb-open .modal-backdrop{bottom:auto;height:var(--app-h);transform:translate
     if (additive) toggleMultiSelection(slot);
     else setSingleSelection(slot);
     render();
-    if (!additive && !blocked && !full && !past) nameInputEl.focus();
+    if (!additive && !blocked && !full && !past && !isMobile()) nameInputEl.focus();
     if (isMobile()) setTimeout(function () { scrollSelectedIntoView(false); }, 80);
   }
 
@@ -1314,6 +1601,7 @@ body.kb-open .modal-backdrop{bottom:auto;height:var(--app-h);transform:translate
   var swipeStartX = 0, swipeStartY = 0, swipeTracking = false;
   mainEl.addEventListener('touchstart', function (e) {
     if (!isMobile() || viewMode !== 'grid' || e.touches.length !== 1) { swipeTracking = false; return; }
+    if (e.target && e.target.closest('button, .chip, .del-x')) { swipeTracking = false; return; }
     swipeStartX = e.touches[0].clientX;
     swipeStartY = e.touches[0].clientY;
     swipeTracking = true;
@@ -1323,7 +1611,7 @@ body.kb-open .modal-backdrop{bottom:auto;height:var(--app-h);transform:translate
     swipeTracking = false;
     var dx = e.changedTouches[0].clientX - swipeStartX;
     var dy = e.changedTouches[0].clientY - swipeStartY;
-    if (Math.abs(dx) > 55 && Math.abs(dx) > Math.abs(dy) * 1.3) {
+    if (Math.abs(dx) > 65 && Math.abs(dx) > Math.abs(dy) * 1.45) {
       stepMobileDay(dx < 0 ? 1 : -1);
     }
   }, { passive: true });
@@ -1378,7 +1666,14 @@ body.kb-open .modal-backdrop{bottom:auto;height:var(--app-h);transform:translate
   $('viewGridBtn').addEventListener('click', function () { viewMode = 'grid'; render(); });
   $('viewOverviewBtn').addEventListener('click', function () { viewMode = 'overview'; render(); });
   $('refreshBtn').addEventListener('click', function () { flushRetryQueue(); syncFromSheets(false); });
-  $('printBtn').addEventListener('click', function () { buildPrintSheet(); window.print(); });
+  $('printBtn').addEventListener('click', function () {
+    if (isMobileDeviceForPdf()) {
+      generateMobilePdf();
+    } else {
+      buildPrintSheet();
+      window.print();
+    }
+  });
   window.addEventListener('beforeprint', buildPrintSheet);
   clearSelBtnEl.addEventListener('click', function () { clearSelection(); render(); });
   bookBtnEl.addEventListener('click', handleBook);
