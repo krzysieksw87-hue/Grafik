@@ -64,7 +64,7 @@ table.schedule thead th.past{background:#f2f5f9;opacity:.84}
 .loc-cmentarz{background:#d8e8fc;border:1px solid #8eb4e3;color:#1c3f6e}
 .loc-netto{background:#fbf0d9;border:1px solid #e2c285;color:#7a4f0c}
 .today-tag{display:inline-block;margin-left:4px;padding:1px 6px;border-radius:999px;background:var(--today-tag);color:#fff;font-size:10px;font-weight:800}
-.slot-cell{height:78px;background:var(--slot-bg);padding:4px;cursor:pointer;touch-action:manipulation;transition:background .1s ease;user-select:none}
+.slot-cell{height:82px;overflow:hidden;background:var(--slot-bg);padding:3px 4px;cursor:pointer;touch-action:manipulation;transition:background .1s ease;user-select:none}
 table.schedule tbody tr:nth-child(odd) td.slot-cell{background:var(--slot-bg)}
 table.schedule tbody tr:nth-child(even) td.slot-cell{background:var(--slot-alt)}
 table.schedule tbody tr:nth-child(odd) td.slot-cell.has-bookings{background:var(--slot-booked)}
@@ -92,19 +92,35 @@ table.schedule tbody tr:nth-child(even) td.slot-cell.today.has-bookings{backgrou
 .slot-cell.slot-blocked.admin-view,.hour-row.slot-blocked.admin-view{cursor:pointer}
 .slot-blocked-label{
   margin:auto 0;font-size:10px;font-weight:800;color:#475569;text-align:center;
-  text-transform:uppercase;letter-spacing:.3px;padding:3px 4px;
+  text-transform:uppercase;letter-spacing:.3px;padding:2px 4px;flex-shrink:0;
   background:rgba(255,255,255,.82);border-radius:6px;border:1px dashed #94a3b8;
 }
-.slot-inner{display:flex;flex-direction:column;gap:3px;height:100%}
-.entry{background:linear-gradient(180deg,#e4f2e9 0%,#cfe6d8 100%);border:1px solid #8fc0a3;border-radius:7px;padding:2px 5px 2px 7px;min-height:28px;font-size:clamp(11px,1.2vw,13px);font-weight:600;color:var(--text);display:flex;align-items:center;justify-content:space-between;gap:4px}
+.slot-inner{display:flex;flex-direction:column;gap:2px;height:100%;overflow:hidden}
+.entry{
+  flex:1 1 0;min-height:0;overflow:hidden;
+  background:linear-gradient(180deg,#e4f2e9 0%,#cfe6d8 100%);
+  border:1px solid #8fc0a3;border-radius:6px;
+  padding:2px 4px 2px 6px;
+  font-size:clamp(10.5px,1.1vw,12.5px);font-weight:600;color:var(--text);
+  display:flex;align-items:center;justify-content:space-between;gap:4px
+}
 .entry.pending{border-style:dashed;opacity:.92}
 .slot-cell.past .entry,.hour-row.past .entry{opacity:.82}
-.entry span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.entry .del-x{background:var(--danger);color:#fff;border:none;border-radius:6px;font-size:18px;line-height:1;font-weight:700;min-width:36px;height:30px;cursor:pointer;flex-shrink:0;touch-action:manipulation}
+.entry span{
+  flex:1;min-width:0;max-height:100%;overflow:hidden;
+  display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;
+  white-space:normal;overflow-wrap:anywhere;word-break:break-word;
+  line-height:1.12;
+}
+.entry .del-x{
+  background:var(--danger);color:#fff;border:none;border-radius:5px;
+  font-size:15px;line-height:1;font-weight:700;min-width:24px;height:100%;max-height:26px;
+  cursor:pointer;flex-shrink:0;touch-action:manipulation;align-self:center;
+}
 .entry .del-x:active{filter:brightness(1.15)}
-.slot-free{margin-top:auto;font-size:11px;color:#486254;text-align:center;padding:2px 0;font-weight:600}
+.slot-free{flex-shrink:0;margin-top:auto;font-size:10px;color:#486254;text-align:center;line-height:1.1;font-weight:600}
 .slot-cell:not(.has-bookings) .slot-free{color:#546c88;font-weight:500}
-.slot-past-label{margin-top:auto;font-size:10px;color:#8a99ad;text-align:center;padding:2px 0;font-weight:600}
+.slot-past-label{flex-shrink:0;margin-top:auto;font-size:10px;color:#8a99ad;text-align:center;line-height:1.1;font-weight:600}
 .mobile-days{display:flex;gap:7px;padding:9px 10px;background:var(--panel);border-bottom:1px solid var(--border);position:sticky;top:0;z-index:5}
 .chip{flex:1;min-width:0;min-height:50px;background:var(--panel-2);border:1px solid var(--border);border-radius:12px;color:var(--text);padding:7px 3px;text-align:center;cursor:pointer;font-size:15px;font-weight:800;touch-action:manipulation;user-select:none;transition:transform .08s ease,background .12s ease}
 .chip:active{transform:scale(.96)}
@@ -113,7 +129,7 @@ table.schedule tbody tr:nth-child(even) td.slot-cell.today.has-bookings{backgrou
 .chip.sel small{color:#e6eef8}
 .chip.today{box-shadow:inset 0 -3px 0 var(--today-border)}
 .day-title{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;padding:12px 14px 4px;font-size:16px}
-.hour-row{display:flex;gap:10px;margin:10px 10px;background:var(--slot-bg);border:1.5px solid #9db6d4;border-left:5px solid var(--accent);border-radius:13px;padding:10px;min-height:66px;cursor:pointer;touch-action:manipulation;box-shadow:var(--shadow);user-select:none;transition:transform .08s ease,background .12s ease}
+.hour-row{display:flex;gap:10px;margin:8px 10px;background:var(--slot-bg);border:1.5px solid #9db6d4;border-left:5px solid var(--accent);border-radius:13px;padding:8px 10px;height:78px;overflow:hidden;cursor:pointer;touch-action:manipulation;box-shadow:var(--shadow);user-select:none;transition:transform .08s ease,background .12s ease}
 .hour-row:active:not(.past):not(.full):not(.slot-blocked){transform:scale(.99)}
 .hour-row:nth-of-type(even){background:var(--slot-alt)}
 .hour-row.has-bookings{background:var(--slot-booked);border-color:#8fc0a3;border-left-color:var(--success)}
@@ -125,10 +141,13 @@ table.schedule tbody tr:nth-child(even) td.slot-cell.today.has-bookings{backgrou
 .hour-row.slot-blocked{border-color:#cbd5e1;border-left-color:#94a3b8;box-shadow:none}
 .hour-row.selected{background:var(--slot-sel);outline:2.5px solid var(--accent-dark)}
 .hour-row.multi-selected{background:#d7e8fc;outline:2px dashed var(--accent)}
-.hr-time{width:66px;flex-shrink:0;font-weight:800;color:var(--accent-dark);display:flex;flex-direction:column;align-items:center;justify-content:center;font-size:15px;gap:4px}
+.hr-time{width:62px;flex-shrink:0;font-weight:800;color:var(--accent-dark);display:flex;flex-direction:column;align-items:center;justify-content:center;font-size:15px;gap:4px}
 .hour-row.slot-blocked .hr-time{color:#64748b}
-.hr-body{flex:1;min-width:0;display:flex;flex-direction:column;gap:4px;justify-content:center}
-.hr-free{font-size:12px;color:#546c88}
+.hr-body{flex:1;min-width:0;height:100%;overflow:hidden;display:flex;flex-direction:column;gap:3px;justify-content:center}
+.hr-body .entry{padding:3px 6px 3px 8px;font-size:12.5px}
+.hr-body .entry span{-webkit-line-clamp:2;line-height:1.15}
+.hr-body .entry .del-x{min-width:30px;max-height:28px;font-size:16px}
+.hr-free{flex-shrink:0;font-size:11px;color:#546c88;line-height:1.1}
 .hour-row.has-bookings .hr-free{color:#486254;font-weight:600}
 .overview{padding:12px;display:grid;grid-template-columns:repeat(auto-fill,minmax(min(260px,100%),1fr));gap:10px}
 .ov-card{background:var(--panel);border:1px solid var(--border);border-radius:14px;padding:12px;box-shadow:var(--shadow)}
@@ -136,11 +155,12 @@ table.schedule tbody tr:nth-child(even) td.slot-cell.today.has-bookings{backgrou
 .ov-card.past{background:#f7f9fc;opacity:.88}
 .ov-head{display:flex;align-items:center;justify-content:space-between;gap:6px;border-bottom:1px solid var(--border);padding-bottom:8px;margin-bottom:8px}
 .ov-list{display:flex;flex-direction:column;gap:4px;font-size:14px}
-.ov-row{display:flex;gap:8px;padding:3px 6px;border-radius:7px;align-items:center}
+.ov-row{display:flex;gap:8px;padding:4px 6px;border-radius:7px;align-items:flex-start}
 .ov-row.has-bookings{background:var(--slot-booked)}
 .ov-row.is-free{color:var(--muted)}
 .ov-row.is-blocked{color:#64748b;background:#eef2f6}
-.ov-hour{color:var(--accent-dark);font-weight:700;min-width:48px;font-size:13px}
+.ov-hour{color:var(--accent-dark);font-weight:700;min-width:48px;font-size:13px;flex-shrink:0}
+.ov-names{flex:1;min-width:0;white-space:normal;overflow-wrap:anywhere;word-break:break-word;line-height:1.25}
 .ov-free-txt{font-size:13px;color:#546c88;font-weight:600}
 .ov-empty{color:var(--muted);font-size:13px;font-style:italic}
 .hidden-hours-box{border:1px solid var(--border);background:var(--panel-2);border-radius:12px;padding:10px 12px}
@@ -272,13 +292,13 @@ body.kb-open .modal-backdrop{bottom:auto;height:var(--app-h);transform:translate
   .p-loc{display:inline-block;margin-top:2px;padding:1px 6px;border-radius:999px;font-size:8px;font-weight:800;text-transform:uppercase;letter-spacing:.3px}
   .p-loc-cmentarz{background:#d8e8fc !important;color:#1c3f6e !important;border:1px solid #8eb4e3}
   .p-loc-netto{background:#fbf0d9 !important;color:#7a4f0c !important;border:1px solid #e2c285}
-  .print-table td.p-cell{height:38px;background:#fff !important}
+  .print-table td.p-cell{height:38px;overflow:hidden;background:#fff !important}
   .print-table tbody tr:nth-child(even) td.p-cell{background:#f3f7fc !important}
   .print-table td.p-cell.p-today-col{background:#f6faff !important;box-shadow:inset 2.5px 0 0 #2d63a8}
   .print-table tbody tr:nth-child(even) td.p-cell.p-today-col{background:#e6f0fc !important}
   .print-table td.p-cell.p-full{background:#d8ece0 !important}
   .print-table td.p-cell.p-blocked{background:repeating-linear-gradient(-45deg,#e9eef5,#e9eef5 5px,#dde5f0 5px,#dde5f0 10px) !important}
-  .p-entry{font-size:9.5px;font-weight:700;line-height:1.2;color:#0f2035;background:linear-gradient(180deg,#e4f2e9 0%,#cfe6d8 100%) !important;border:1px solid #8fc0a3;border-radius:5px;padding:1.5px 5px;margin-bottom:2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .p-entry{font-size:8.5px;font-weight:700;line-height:1.12;color:#0f2035;background:linear-gradient(180deg,#e4f2e9 0%,#cfe6d8 100%) !important;border:1px solid #8fc0a3;border-radius:4px;padding:1px 4px;margin-bottom:2px;max-height:16px;overflow:hidden;white-space:normal;overflow-wrap:anywhere;word-break:break-word}
   .p-entry:last-child{margin-bottom:0}
   .p-blocked-txt{font-size:8.5px;font-weight:800;color:#475569;text-transform:uppercase;text-align:center;margin-top:4px}
   .print-foot{display:flex;justify-content:space-between;margin-top:5px;padding:0 4px;font-size:9.5px;font-weight:600;color:#49607a}
@@ -1108,6 +1128,31 @@ body.kb-open .modal-backdrop{bottom:auto;height:var(--app-h);transform:translate
     ctx.fillText(s + ell, x, y);
   }
 
+  function wrapCanvasLines(ctx, text, maxW, maxLines) {
+    var clean = cleanFullName(text);
+    if (!clean) return [''];
+    if (ctx.measureText(clean).width <= maxW) return [clean];
+    var words = clean.split(' ');
+    var lines = [];
+    var current = '';
+    for (var i = 0; i < words.length; i++) {
+      var candidate = current ? (current + ' ' + words[i]) : words[i];
+      if (ctx.measureText(candidate).width <= maxW) {
+        current = candidate;
+      } else {
+        if (current) lines.push(current);
+        current = words[i];
+      }
+    }
+    if (current) lines.push(current);
+    if (lines.length > maxLines) {
+      var tail = lines.slice(maxLines - 1).join(' ');
+      lines = lines.slice(0, maxLines - 1);
+      lines.push(tail);
+    }
+    return lines;
+  }
+
   function generateMobilePdf() {
     var printBtn = $('printBtn');
     if (printBtn) printBtn.disabled = true;
@@ -1260,9 +1305,10 @@ body.kb-open .modal-backdrop{bottom:auto;height:var(--app-h);transform:translate
             ctx.fillRect(x, y, dayColW, rowH);
           }
 
-          var cellPadX = 7, cellPadY = 6;
-          var entryH = Math.min(34, Math.max(22, (rowH - cellPadY * 2 - 4) / 2));
+          var cellPadX = 6, cellPadY = 5;
           var entryGap = 4;
+          var availH = Math.max(20, rowH - cellPadY * 2 - (list.length > 1 ? entryGap : 0));
+          var entryH = list.length > 1 ? availH / 2 : availH;
 
           if (blocked && list.length === 0) {
             ctx.fillStyle = '#475569';
@@ -1284,11 +1330,20 @@ body.kb-open .modal-backdrop{bottom:auto;height:var(--app-h);transform:translate
               ctx.lineWidth = 1.5;
               ctx.stroke();
 
+              var fontSize = Math.min(15, Math.max(11, Math.floor(entryH * 0.42)));
               ctx.fillStyle = '#0f2035';
-              ctx.font = '700 ' + Math.min(16, Math.max(12, Math.floor(entryH * 0.52))) + 'px ' + FONT;
+              ctx.font = '700 ' + fontSize + 'px ' + FONT;
               ctx.textAlign = 'left';
               ctx.textBaseline = 'middle';
-              drawTruncatedText(ctx, b.name, x + cellPadX + 8, ey + entryH / 2 + 0.5, dayColW - cellPadX * 2 - 16);
+              var innerW = dayColW - cellPadX * 2 - 14;
+              var lines = wrapCanvasLines(ctx, b.name, innerW, 2);
+              if (lines.length === 1 || entryH < fontSize * 2.15) {
+                drawTruncatedText(ctx, b.name, x + cellPadX + 7, ey + entryH / 2 + 0.5, innerW);
+              } else {
+                var lineGap = fontSize * 1.15;
+                drawTruncatedText(ctx, lines[0], x + cellPadX + 7, ey + entryH / 2 - lineGap / 2 + 0.5, innerW);
+                drawTruncatedText(ctx, lines[1], x + cellPadX + 7, ey + entryH / 2 + lineGap / 2 + 0.5, innerW);
+              }
             });
             if (blocked) {
               ctx.fillStyle = '#475569';
@@ -1472,7 +1527,7 @@ body.kb-open .modal-backdrop{bottom:auto;height:var(--app-h);transform:translate
           rows.push('<div class="ov-row is-blocked"><span class="ov-hour">' + escHtml(h) + '</span><span class="ov-empty">Zablokowane</span></div>');
         } else if (list.length) {
           var extra = blocked ? ' <b>(zablok.)</b>' : (freeCount > 0 ? ' <span class="ov-free-txt">• wolne: ' + freeCount + '</span>' : '');
-          rows.push('<div class="ov-row has-bookings"><span class="ov-hour">' + escHtml(h) + '</span><span>' + escHtml(list.map(function (b) { return b.name; }).join(', ')) + extra + '</span></div>');
+          rows.push('<div class="ov-row has-bookings"><span class="ov-hour">' + escHtml(h) + '</span><span class="ov-names">' + escHtml(list.map(function (b) { return b.name; }).join(', ')) + extra + '</span></div>');
         } else {
           rows.push('<div class="ov-row is-free"><span class="ov-hour">' + escHtml(h) + '</span><span class="ov-free-txt">Wolne (' + MAX_PER_SLOT + ')</span></div>');
         }
