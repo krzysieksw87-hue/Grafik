@@ -33,7 +33,7 @@
 }
 *,*::before,*::after{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
 html,body{margin:0;padding:0;height:100%;font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;background:var(--bg);color:var(--text);overflow:hidden}
-.app{display:flex;flex-direction:column;height:100dvh;max-width:1400px;margin:0 auto}
+.app{display:flex;flex-direction:column;height:100vh;height:100dvh;height:var(--app-h,100dvh);max-width:1400px;margin:0 auto}
 .topbar{flex-shrink:0;background:linear-gradient(135deg,#1d4478 0%,#2d63a8 58%,#3a74bd 100%);color:#fff;border-bottom:2px solid rgba(255,255,255,.22);padding:10px 14px;display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px;box-shadow:0 3px 12px rgba(29,68,120,.22)}
 .week-nav,.controls-row{display:flex;align-items:center;gap:8px}
 .brand-title{flex:1;min-width:140px;text-align:center;font-size:clamp(15px,1.9vw,20px);font-weight:900;letter-spacing:1.2px;color:#fff;text-transform:uppercase;text-shadow:0 1px 3px rgba(15,32,53,.3);white-space:nowrap}
@@ -206,6 +206,12 @@ table.schedule tbody tr:nth-child(even) td.slot-cell.today.has-bookings{backgrou
   .book-toast{padding:18px 20px;gap:14px}.book-toast-title{font-size:19px}.book-toast-sub{font-size:15px}
 }
 @media (max-height:480px){.bottom-bar{padding-top:6px;padding-bottom:calc(6px + env(safe-area-inset-bottom))}.name-input,.name-ghost{padding:8px 12px}.book-btn,.block-toggle-btn,.clear-sel-btn{min-height:40px}}
+body.kb-open .main{min-height:0}
+body.kb-open .modal-backdrop{bottom:auto;height:var(--app-h);transform:translateY(var(--app-top,0px));align-items:flex-start;overflow:auto}
+@media (max-width:759px),(max-height:520px){
+  body.kb-open .topbar{display:none}
+  body.kb-open .bottom-bar{padding-top:6px;padding-bottom:8px}
+}
 @page{size:A4 landscape;margin:5mm}
 @media print{
   html,body{
@@ -213,11 +219,12 @@ table.schedule tbody tr:nth-child(even) td.slot-cell.today.has-bookings{backgrou
     background:#eef3f9;color:#0f2035;
     -webkit-print-color-adjust:exact !important;print-color-adjust:exact !important;
     color-adjust:exact !important;
+    -webkit-text-size-adjust:100%;text-size-adjust:100%;
   }
   .app,.modal-backdrop,.book-toast{display:none !important}
   .print-sheet{
-    display:block !important;width:287mm;max-width:none;
-    transform:scale(var(--print-scale, 1));transform-origin:top left;
+    display:block !important;width:100%;max-width:none;margin:0;
+    zoom:1;transform:none !important;
     page-break-inside:avoid;break-inside:avoid;
     -webkit-print-color-adjust:exact !important;print-color-adjust:exact !important;
   }
@@ -1007,17 +1014,8 @@ table.schedule tbody tr:nth-child(even) td.slot-cell.today.has-bookings{backgrou
   }
   if (bookToastEl) bookToastEl.addEventListener('click', hideToast);
 
-  function updatePrintScale() {
-    if (!printSheetEl) return;
-    var targetPx = 1084;
-    var availPx = Math.max(320, window.innerWidth ? (window.innerWidth - 16) : targetPx);
-    var scale = Math.min(1, availPx / targetPx);
-    printSheetEl.style.setProperty('--print-scale', String(scale.toFixed(3)));
-  }
-
   function buildPrintSheet() {
     if (!printSheetEl) return;
-    updatePrintScale();
     var days = getWeekDays(), tIso = todayIso();
     var hoursToPrint = getVisibleHours();
     var range = days[0].short + ' – ' + days[5].short + '.' + days[5].dateObj.getFullYear();
@@ -1077,6 +1075,7 @@ table.schedule tbody tr:nth-child(even) td.slot-cell.today.has-bookings{backgrou
     else setSingleSelection(slot);
     render();
     if (!additive && !blocked && !full && !past) nameInputEl.focus();
+    if (isMobile()) setTimeout(function () { scrollSelectedIntoView(false); }, 80);
   }
 
   function renderEntriesHtml(list) {
@@ -1218,6 +1217,7 @@ table.schedule tbody tr:nth-child(even) td.slot-cell.today.has-bookings{backgrou
   }
 
   function render() {
+    var scrollTopKeep = mainEl.scrollTop, scrollLeftKeep = mainEl.scrollLeft;
     var days = getWeekDays();
     weekLabelEl.textContent = days[0].short + ' – ' + days[5].short;
     $('viewGridBtn').classList.toggle('active', viewMode === 'grid');
@@ -1226,6 +1226,8 @@ table.schedule tbody tr:nth-child(even) td.slot-cell.today.has-bookings{backgrou
     else if (isMobile()) renderMobile(days);
     else renderGrid(days);
     updateBottomBar();
+    mainEl.scrollTop = scrollTopKeep;
+    mainEl.scrollLeft = scrollLeftKeep;
   }
 
   async function handleBook() {
@@ -1465,12 +1467,55 @@ table.schedule tbody tr:nth-child(even) td.slot-cell.today.has-bookings{backgrou
     if (retryQueue.length) flushRetryQueue();
     if (!isUserEditing()) syncFromSheets(true);
   });
+  var appEl = document.querySelector('.app');
+  var vvBaseH = 0, vvLastW = 0, kbOpen = false;
+
+  function scrollSelectedIntoView(center) {
+    var el = mainEl.querySelector('.selected') || mainEl.querySelector('.multi-selected');
+    if (!el) return;
+    var sticky = mainEl.querySelector('.mobile-days');
+    var topPad = sticky ? sticky.offsetHeight : 0;
+    var mr = mainEl.getBoundingClientRect(), er = el.getBoundingClientRect();
+    var visTop = mr.top + topPad + 6, visBottom = mr.bottom - 6;
+    if (center) {
+      mainEl.scrollTop += (er.top + er.height / 2) - (visTop + visBottom) / 2;
+    } else if (er.top < visTop) {
+      mainEl.scrollTop -= (visTop - er.top);
+    } else if (er.bottom > visBottom) {
+      mainEl.scrollTop += (er.bottom - visBottom);
+    }
+  }
+
+  function syncViewport() {
+    var vv = window.visualViewport;
+    var h = vv ? vv.height : window.innerHeight;
+    var top = vv ? vv.offsetTop : 0;
+    if (window.innerWidth !== vvLastW) { vvLastW = window.innerWidth; vvBaseH = 0; }
+    vvBaseH = Math.max(vvBaseH, window.innerHeight, h);
+    var root = document.documentElement.style;
+    root.setProperty('--app-h', Math.round(h) + 'px');
+    root.setProperty('--app-top', Math.round(top) + 'px');
+    if (appEl) appEl.style.transform = top > 1 ? 'translateY(' + Math.round(top) + 'px)' : '';
+    var nowKb = (vvBaseH - h) > 120;
+    if (nowKb !== kbOpen) {
+      kbOpen = nowKb;
+      document.body.classList.toggle('kb-open', kbOpen);
+      if (kbOpen) setTimeout(function () { scrollSelectedIntoView(true); }, 80);
+    }
+  }
+  if (window.visualViewport) {
+    window.visualViewport.addEventListener('resize', syncViewport);
+    window.visualViewport.addEventListener('scroll', syncViewport);
+  }
+  window.addEventListener('orientationchange', function () { setTimeout(syncViewport, 250); });
+
   window.addEventListener('resize', function () {
-    updatePrintScale();
+    syncViewport();
     var m = isMobile();
     if (m !== lastMobile) { lastMobile = m; render(); }
   });
 
+  syncViewport();
   render();
   flushRetryQueue();
   syncFromSheets(true);
