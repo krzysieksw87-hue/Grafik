@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
-<title>GRAFIK WÓZKA — v14 3D Mobile</title>
+<title>GRAFIK WÓZKA — v15 3D Mobile</title>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js" defer></script>
 <style>
 :root{
@@ -60,7 +60,7 @@ table.schedule thead th.today{background:linear-gradient(180deg,#e9f2fe 0%,#d7e8
 table.schedule thead th.past{background:#f2f5f9;opacity:.84}
 .day-name{font-size:clamp(11px,1.3vw,14px);font-weight:700;color:var(--text)}
 .day-date{font-size:11px;color:var(--muted);margin-top:2px}
-.loc-badge{display:inline-block;margin-top:4px;padding:2px 8px;border-radius:999px;font-size:10px;font-weight:700;text-transform:uppercase;letter-spacing:.3px}
+.loc-badge{display:inline-block;margin-top:5px;padding:4px 13px;border-radius:999px;font-size:12.5px;font-weight:900;text-transform:uppercase;letter-spacing:.6px;box-shadow:0 2px 0 rgba(15,32,53,.12)}
 .loc-cmentarz{background:#d8e8fc;border:1px solid #8eb4e3;color:#1c3f6e}
 .loc-netto{background:#fbf0d9;border:1px solid #e2c285;color:#7a4f0c}
 .today-tag{display:inline-block;margin-left:4px;padding:1px 6px;border-radius:999px;background:var(--today-tag);color:#fff;font-size:10px;font-weight:800}
@@ -128,7 +128,8 @@ table.schedule tbody tr:nth-child(even) td.slot-cell.today.has-bookings{backgrou
 .chip.sel{background:var(--accent);border-color:var(--accent);color:#fff;box-shadow:0 3px 10px rgba(29,68,120,.22)}
 .chip.sel small{color:#e6eef8}
 .chip.today{box-shadow:inset 0 -3px 0 var(--today-border)}
-.day-title{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;padding:12px 14px 4px;font-size:16px}
+.day-title{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;padding:12px 14px 6px;font-size:17px}
+.day-title .loc-badge{margin-top:0;padding:6px 16px;font-size:14.5px;letter-spacing:.8px}
 .hour-row{display:flex;gap:10px;margin:8px 10px;background:var(--slot-bg);border:1.5px solid #9db6d4;border-left:5px solid var(--accent);border-radius:13px;padding:8px 10px;height:78px;overflow:hidden;cursor:pointer;touch-action:manipulation;box-shadow:var(--shadow);user-select:none;transition:transform .08s ease,background .12s ease}
 .hour-row:active:not(.past):not(.full):not(.slot-blocked){transform:scale(.99)}
 .hour-row:nth-of-type(even){background:var(--slot-alt)}
@@ -289,7 +290,7 @@ body.kb-open .modal-backdrop{bottom:auto;height:var(--app-h);transform:translate
   .p-day-name{font-size:11.5px;font-weight:800;color:#0f2035}
   .p-day-date{font-size:9.5px;font-weight:600;color:#49607a;margin-top:1px}
   .p-today-tag{display:inline-block;margin-left:4px;padding:1px 5px;border-radius:999px;background:#1d4478 !important;color:#fff !important;font-size:8px;font-weight:800}
-  .p-loc{display:inline-block;margin-top:2px;padding:1px 6px;border-radius:999px;font-size:8px;font-weight:800;text-transform:uppercase;letter-spacing:.3px}
+  .p-loc{display:inline-block;margin-top:3px;padding:2.5px 10px;border-radius:999px;font-size:10.5px;font-weight:900;text-transform:uppercase;letter-spacing:.6px}
   .p-loc-cmentarz{background:#d8e8fc !important;color:#1c3f6e !important;border:1px solid #8eb4e3}
   .p-loc-netto{background:#fbf0d9 !important;color:#7a4f0c !important;border:1px solid #e2c285}
   .print-table td.p-cell{height:38px;overflow:hidden;background:#fff !important}
@@ -1432,7 +1433,7 @@ body.kb-open .modal-backdrop{bottom:auto;height:var(--app-h);transform:translate
       var tableW = W - PAD * 2;
       var timeColW = 92;
       var dayColW = (tableW - timeColW) / 6;
-      var thH = 82;
+      var thH = 92;
       var rowH = (tableH - thH) / hoursToPrint.length;
 
       ctx.save();
@@ -1474,9 +1475,9 @@ body.kb-open .modal-backdrop{bottom:auto;height:var(--app-h);transform:translate
         ctx.fillText(d.short, x + dayColW / 2, tableTop + 42);
 
         var locText = d.location.toUpperCase();
-        ctx.font = '800 12px ' + FONT;
-        var lw = ctx.measureText(locText).width + 20;
-        roundRectPath(ctx, x + (dayColW - lw) / 2, tableTop + 53, lw, 21, 999);
+        ctx.font = '900 16px ' + FONT;
+        var lw = ctx.measureText(locText).width + 30;
+        roundRectPath(ctx, x + (dayColW - lw) / 2, tableTop + 54, lw, 30, 999);
         if (d.location === 'Cmentarz') {
           ctx.fillStyle = '#d8e8fc'; ctx.fill();
           ctx.strokeStyle = '#8eb4e3'; ctx.lineWidth = 1.5; ctx.stroke();
@@ -1486,7 +1487,7 @@ body.kb-open .modal-backdrop{bottom:auto;height:var(--app-h);transform:translate
           ctx.strokeStyle = '#e2c285'; ctx.lineWidth = 1.5; ctx.stroke();
           ctx.fillStyle = '#7a4f0c';
         }
-        ctx.fillText(locText, x + dayColW / 2, tableTop + 64);
+        ctx.fillText(locText, x + dayColW / 2, tableTop + 69.5);
       });
 
       hoursToPrint.forEach(function (h, rIdx) {
