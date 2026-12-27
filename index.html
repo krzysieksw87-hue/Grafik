@@ -3,8 +3,9 @@
 <head>
 <meta charset="UTF-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+<meta http-equiv="Content-Security-Policy" content="default-src 'self' https://cdnjs.cloudflare.com https://script.google.com https://script.googleusercontent.com; script-src 'self' 'unsafe-inline' https://cdnjs.cloudflare.com; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; connect-src 'self' https://script.google.com https://script.googleusercontent.com; font-src 'self' data:; base-uri 'self'; form-action 'self';" />
 <title>GRAFIK WÓZKA — v15 3D Mobile</title>
-<script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js" defer></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js" crossorigin="anonymous" referrerpolicy="no-referrer" defer></script>
 <style>
 :root{
   --bg:#eef3f9;
@@ -652,6 +653,15 @@ body.kb-open .modal-backdrop{bottom:auto;height:var(--app-h);transform:translate
   var DAY_LOCS = ['Cmentarz','Netto','Netto','Cmentarz','Netto','Cmentarz'];
   var MONTHS = { jan:0, feb:1, mar:2, apr:3, may:4, jun:5, jul:6, aug:7, sep:8, oct:9, nov:10, dec:11 };
 
+  function isValidSheetsUrl(u) {
+    if (!u) return false;
+    try {
+      var parsed = new URL(String(u).trim());
+      return parsed.protocol === 'https:' &&
+        (parsed.hostname === 'script.google.com' || parsed.hostname === 'script.googleusercontent.com') &&
+        /\/macros\/s\/[A-Za-z0-9_-]+\/exec$/.test(parsed.pathname);
+    } catch (e) { return false; }
+  }
   function $(id) { return document.getElementById(id); }
   function safeGet(k) { try { return localStorage.getItem(k); } catch (e) { return null; } }
   function safeSet(k, v) { try { localStorage.setItem(k, v); } catch (e) {} }
@@ -921,7 +931,9 @@ body.kb-open .modal-backdrop{bottom:auto;height:var(--app-h);transform:translate
 
   var currentMonday = getMonday(new Date());
   var viewMode = 'grid', selectedSlot = null, selectedMap = {};
-  var isAdmin = false, adminPin = '';
+  var isAdmin = false, adminPin = '', adminToken = '';
+  var RETRY_MAX_AGE_MS = 24 * 60 * 60 * 1000; // 24h TTL
+  var RETRY_MAX_ATTEMPTS = 8;
   var inflightWrites = 0, syncing = false, blockBusy = false, blockSeq = 0, flushingQueue = false;
   var pendingSyncAfterEdit = false;
   var bookings = loadLocalBookings();
@@ -949,10 +961,21 @@ body.kb-open .modal-backdrop{bottom:auto;height:var(--app-h);transform:translate
     return HOURS.filter(function (h) { return !isHourHidden(h); });
   }
 
+  function pruneRetryQueue() {
+    var now = Date.now();
+    var before = retryQueue.length;
+    retryQueue = retryQueue.filter(function (q) {
+      var ts = Date.parse(q.createdAt || '') || now;
+      var attempts = q._attempts || 0;
+      return (now - ts) < RETRY_MAX_AGE_MS && attempts < RETRY_MAX_ATTEMPTS;
+    });
+    if (retryQueue.length !== before) saveRetryQueue();
+  }
   function enqueueRetry(item) {
     if (!item || !item.id) return;
+    pruneRetryQueue();
     if (!retryQueue.some(function (q) { return q.id === item.id; })) {
-      retryQueue.push(Object.assign({}, item, { pending: true }));
+      retryQueue.push(Object.assign({}, item, { pending: true, _attempts: 0 }));
       saveRetryQueue();
     }
   }
@@ -1063,6 +1086,12 @@ body.kb-open .modal-backdrop{bottom:auto;height:var(--app-h);transform:translate
     if (controller) merged.signal = controller.signal;
     return fetch(url, merged).finally(function () { if (timer) clearTimeout(timer); });
   }
+  function adminAuthPayload(extra) {
+    var base = Object.assign({}, extra || {});
+    if (adminToken) base.token = adminToken;
+    else if (adminPin) base.pin = adminPin;
+    return base;
+  }
   async function api(payload, retries) {
     var maxAttempts = (retries !== undefined ? retries : 1) + 1;
     var lastErr = null;
@@ -1113,6 +1142,8 @@ body.kb-open .modal-backdrop{bottom:auto;height:var(--app-h);transform:translate
       var copy = retryQueue.slice(), anySent = false;
       await runWithConcurrency(copy, WRITE_CONCURRENCY, async function (item) {
         try {
+          item._attempts = (item._attempts || 0) + 1;
+          saveRetryQueue();
           var data = await api({ action: 'add', booking: item }, 0);
           if (data && data.ok) {
             removeRetry(item.id);
@@ -1184,14 +1215,14 @@ body.kb-open .modal-backdrop{bottom:auto;height:var(--app-h);transform:translate
     if (!sheetsUrl) { blockBusy = false; updateBottomBar(); return; }
 
     try {
-      var data = await api({ action: wantHide ? 'hideHour' : 'showHour', hour: nh, pin: adminPin }, 1);
+      var data = await api(adminAuthPayload({ action: wantHide ? 'hideHour' : 'showHour', hour: nh }), 1);
       if (data && data.ok) {
         if (Array.isArray(data.hiddenHours)) setHiddenHours(data.hiddenHours);
         $('adminStatus').textContent = wantHide ? ('Ukryto godzinę ' + nh + ' dla wszystkich.') : ('Przywrócono godzinę ' + nh + '.');
         setSync('Połączono', 'ok');
       } else {
         setHiddenHours(backup);
-        if (data && data.error === 'unauthorized') { isAdmin = false; adminPin = ''; }
+        if (data && data.error === 'unauthorized') { isAdmin = false; adminPin = ''; adminToken = ''; adminToken = ''; }
         setSync('Błąd ukrywania', 'err');
         alert('Nie zmieniono widoczności godziny: ' + ((data && data.error) || 'błąd serwera'));
       }
@@ -1227,7 +1258,7 @@ body.kb-open .modal-backdrop{bottom:auto;height:var(--app-h);transform:translate
     try {
       var action = wantBlock ? 'block' : 'unblock';
       var results = await runWithConcurrency(targets, WRITE_CONCURRENCY, function (s) {
-        return api({ action: action, date: s.iso, hour: s.hour, pin: adminPin }, 1);
+        return api(adminAuthPayload({ action: action, date: s.iso, hour: s.hour }), 1);
       });
       var firstOk = null, authErr = false, anyErr = false;
       results.forEach(function (data) {
@@ -1237,7 +1268,7 @@ body.kb-open .modal-backdrop{bottom:auto;height:var(--app-h);transform:translate
         } else if (!firstOk) firstOk = data;
       });
       if (authErr) {
-        isAdmin = false; adminPin = '';
+        isAdmin = false; adminPin = ''; adminToken = '';
         if (mySeq === blockSeq) { blockedSlots = backup; saveLocalBlocks(); }
         setSync('Błąd blokady', 'err');
         alert('Sesja administratora wygasła.');
@@ -1267,7 +1298,7 @@ body.kb-open .modal-backdrop{bottom:auto;height:var(--app-h);transform:translate
     render();
     if (!sheetsUrl) return;
     try {
-      var data = await api({ action: 'delete', id: id, pin: adminPin }, 1);
+      var data = await api(adminAuthPayload({ action: 'delete', id: id }), 1);
       if (data && data.ok) {
         if (Array.isArray(data.bookings)) setBookings(data.bookings);
         if (Array.isArray(data.allowed)) applyAllowedList(data.allowed, true);
@@ -1275,7 +1306,7 @@ body.kb-open .modal-backdrop{bottom:auto;height:var(--app-h);transform:translate
         setSync('Połączono', 'ok');
       } else {
         bookings = backup; saveLocalBookings();
-        if (data && data.error === 'unauthorized') { isAdmin = false; adminPin = ''; }
+        if (data && data.error === 'unauthorized') { isAdmin = false; adminPin = ''; adminToken = ''; adminToken = ''; }
         render();
         setSync('Błąd usuwania', 'err');
         alert('Nie usunięto: ' + ((data && data.error) || 'błąd serwera'));
@@ -1292,8 +1323,12 @@ body.kb-open .modal-backdrop{bottom:auto;height:var(--app-h);transform:translate
     bookToastEl.classList.remove('show');
     if (toastTimer) { clearTimeout(toastTimer); toastTimer = null; }
   }
-  function showToast(item) {
+  function showToast(item, queued) {
     if (!bookToastEl) return;
+    var titleEl = bookToastEl.querySelector('.book-toast-title');
+    if (titleEl) {
+      titleEl.textContent = queued ? 'Zapisano lokalnie — oczekuje na wysyłkę' : 'Rezerwacja potwierdzona!';
+    }
     var locText = item.location ? ' • ' + item.location : '';
     bookToastSubEl.textContent = item.name + ' — ' + item.date + ', godz. ' + item.hour + locText;
     bookToastEl.classList.add('show');
@@ -1894,7 +1929,7 @@ body.kb-open .modal-backdrop{bottom:auto;height:var(--app-h);transform:translate
     } catch (e) {
       enqueueRetry(item);
       setSync('Kolejka (' + retryQueue.length + ')', 'off');
-      showToast(item);
+      showToast(item, true);
     } finally {
       inflightWrites = Math.max(0, inflightWrites - 1);
       render();
@@ -2038,13 +2073,23 @@ body.kb-open .modal-backdrop{bottom:auto;height:var(--app-h);transform:translate
     if (pinVerifying) return;
     var pin = $('pinInput').value.trim();
     if (!pin) { $('pinError').textContent = 'Podaj kod PIN.'; $('pinInput').focus(); return; }
-    if (!sheetsUrl) { isAdmin = true; adminPin = pin; $('pinInput').value = ''; openAdmin(); render(); return; }
+    if (!sheetsUrl) {
+      $('pinError').textContent = 'Brak skonfigurowanego URL arkusza — tryb admina wymaga połączenia z serwerem.';
+      return;
+    }
     pinVerifying = true;
     $('unlockAdminBtn').disabled = true;
     $('pinError').textContent = '';
     try {
       var res = await api({ action: 'verifyPin', pin: pin }, 1);
-      if (res && res.ok) { isAdmin = true; adminPin = pin; $('pinInput').value = ''; openAdmin(); render(); }
+      if (res && res.ok) {
+        isAdmin = true;
+        adminToken = res.token ? String(res.token) : '';
+        adminPin = adminToken ? '' : pin;
+        $('pinInput').value = '';
+        openAdmin();
+        render();
+      }
       else $('pinError').textContent = (res && res.error && res.error !== 'unauthorized') ? res.error : 'Nieprawidłowy kod PIN.';
     } catch (e) { $('pinError').textContent = 'Błąd połączenia z serwerem (sprawdź /exec i dostęp „Każdy”).'; }
     finally {
@@ -2060,11 +2105,20 @@ body.kb-open .modal-backdrop{bottom:auto;height:var(--app-h);transform:translate
   $('pinInput').addEventListener('keydown', function (e) { if (e.key === 'Enter') { e.preventDefault(); submitAdminPin(); } });
   $('unlockAdminBtn').addEventListener('click', submitAdminPin);
 
-  $('logoutAdminBtn').addEventListener('click', function () { isAdmin = false; adminPin = ''; clearSelection(); closeAdmin(); render(); });
+  $('logoutAdminBtn').addEventListener('click', function () { isAdmin = false; adminPin = ''; adminToken = ''; clearSelection(); closeAdmin(); render(); });
   $('saveSheetsBtn').addEventListener('click', function () {
     var url = $('sheetsUrlInput').value.trim();
+    if (!url) {
+      sheetsUrl = ''; safeSet(SHEETS_KEY, '');
+      $('adminStatus').textContent = 'Zapisano tryb lokalny.'; setSync('Tryb lokalny', 'off'); render(); return;
+    }
+    if (!isValidSheetsUrl(url)) {
+      $('adminStatus').textContent = 'Niepoprawny URL. Wymagany link https://script.google.com/macros/s/.../exec';
+      $('adminStatus').classList.add('err');
+      return;
+    }
+    $('adminStatus').classList.remove('err');
     sheetsUrl = url; safeSet(SHEETS_KEY, url);
-    if (!url) { $('adminStatus').textContent = 'Zapisano tryb lokalny.'; setSync('Tryb lokalny', 'off'); render(); return; }
     $('adminStatus').textContent = 'Zapisano link. Odświeżanie...';
     syncFromSheets(false);
   });
