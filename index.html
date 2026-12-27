@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
-<title>GRAFIK WÓZKA — v17.1 3D Mobile (RODO)</title>
+<title>GRAFIK WÓZKA — v17.2 3D Mobile (RODO)</title>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js" integrity="sha512-qZvrmS2ekKPF2mSznTQsxqPgnpkI4DNTlrdUmTzrDgektczlKNRRhy5X5AAOnx5S09ydFYWWNSfcEqDTTHgtNA==" crossorigin="anonymous" referrerpolicy="no-referrer" defer></script>
 <style>
 :root{
@@ -1176,7 +1176,7 @@ body.kb-open .modal-backdrop{bottom:auto;height:var(--app-h);transform:translate
       if (data && data.error === 'unauthorized_key') {
         bookings = [];
         render();
-        setSync('Zły klucz dostępu', 'off');
+        setSync(accessKey ? 'Zły klucz dostępu' : 'Podaj klucz (?k=...)', 'off');
         return;
       }
       if (data && data.ok && Array.isArray(data.bookings)) {
@@ -1279,13 +1279,11 @@ body.kb-open .modal-backdrop{bottom:auto;height:var(--app-h);transform:translate
       } else if (anyErr) {
         if (mySeq === blockSeq) { blockedSlots = backup; saveLocalBlocks(); }
         setSync('Częściowy błąd', 'err');
-        if (sheetsUrl && !accessKey) setSync('Podaj klucz (?k=...)', 'off');
-  syncFromSheets(true);
+        syncFromSheets(true);
       } else {
         if (firstOk && Array.isArray(firstOk.allowed)) applyAllowedList(firstOk.allowed, true);
         setSync('Połączono', 'ok');
-        if (sheetsUrl && !accessKey) setSync('Podaj klucz (?k=...)', 'off');
-  syncFromSheets(true);
+        syncFromSheets(true);
       }
     } catch (e) {
       if (mySeq === blockSeq) { blockedSlots = backup; saveLocalBlocks(); }
@@ -1926,8 +1924,7 @@ body.kb-open .modal-backdrop{bottom:auto;height:var(--app-h);transform:translate
         if (Array.isArray(data && data.allowed)) applyAllowedList(data.allowed, true);
         setSync('Błąd zapisu', 'err');
         alert('Nie zapisano: ' + ((data && data.error) || 'termin niedostępny lub błąd serwera'));
-        if (sheetsUrl && !accessKey) setSync('Podaj klucz (?k=...)', 'off');
-  syncFromSheets(true);
+        syncFromSheets(true);
       }
     } catch (e) {
       enqueueRetry(item);
@@ -2175,12 +2172,10 @@ body.kb-open .modal-backdrop{bottom:auto;height:var(--app-h);transform:translate
   syncViewport();
   render();
   flushRetryQueue();
-  if (sheetsUrl && !accessKey) setSync('Podaj klucz (?k=...)', 'off');
   syncFromSheets(true);
   setInterval(function () {
     if (retryQueue.length) flushRetryQueue();
-    if (sheetsUrl && !accessKey) setSync('Podaj klucz (?k=...)', 'off');
-  syncFromSheets(true);
+    if (!isUserEditing()) syncFromSheets(true);
   }, AUTO_SYNC_MS);
 
   (function initPhysicalPressFeedback() {
