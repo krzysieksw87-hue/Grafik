@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
-<title>GRAFIK WÓZKA — v17 3D Mobile (RODO)</title>
+<title>GRAFIK WÓZKA — v17.1 3D Mobile (RODO)</title>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js" integrity="sha512-qZvrmS2ekKPF2mSznTQsxqPgnpkI4DNTlrdUmTzrDgektczlKNRRhy5X5AAOnx5S09ydFYWWNSfcEqDTTHgtNA==" crossorigin="anonymous" referrerpolicy="no-referrer" defer></script>
 <style>
 :root{
@@ -953,6 +953,11 @@ body.kb-open .modal-backdrop{bottom:auto;height:var(--app-h);transform:translate
     if (masked) q.push('masked=1');
     return sheetsUrl + (q.length ? sep + q.join('&') : '');
   }
+  function buildPostUrl() {
+    if (!accessKey) return sheetsUrl;
+    var sep = sheetsUrl.indexOf('?') === -1 ? '?' : '&';
+    return sheetsUrl + sep + 'key=' + encodeURIComponent(accessKey);
+  }
   var syncState = sheetsUrl ? 'Ładowanie...' : 'Tryb lokalny';
   var syncLed = sheetsUrl ? 'err' : 'off';
   var toastTimer = null, dayIdx = 0, lastMobile = isMobile();
@@ -1092,7 +1097,7 @@ body.kb-open .modal-backdrop{bottom:auto;height:var(--app-h);transform:translate
     var lastErr = null;
     for (var attempt = 0; attempt < maxAttempts; attempt++) {
       try {
-        var res = await fetchWithTimeout(sheetsUrl, {
+        var res = await fetchWithTimeout(buildPostUrl(), {
           method: 'POST',
           redirect: 'follow',
           headers: { 'Content-Type': 'text/plain;charset=utf-8' },
@@ -1169,7 +1174,9 @@ body.kb-open .modal-backdrop{bottom:auto;height:var(--app-h);transform:translate
       var res = await fetchWithTimeout(buildGetUrl(!isAdmin), { method: 'GET', cache: 'no-store' }, 8000);
       var data = await parseJsonResponse(res);
       if (data && data.error === 'unauthorized_key') {
-        setSync('Brak klucza dostępu', 'off');
+        bookings = [];
+        render();
+        setSync('Zły klucz dostępu', 'off');
         return;
       }
       if (data && data.ok && Array.isArray(data.bookings)) {
