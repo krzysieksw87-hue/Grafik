@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
-<title>GRAFIK WÓZKA — v17.2 3D Mobile (RODO)</title>
+<title>GRAFIK WÓZKA — v17.3 3D Mobile (RODO)</title>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js" integrity="sha512-qZvrmS2ekKPF2mSznTQsxqPgnpkI4DNTlrdUmTzrDgektczlKNRRhy5X5AAOnx5S09ydFYWWNSfcEqDTTHgtNA==" crossorigin="anonymous" referrerpolicy="no-referrer" defer></script>
 <style>
 :root{
@@ -930,7 +930,7 @@ body.kb-open .modal-backdrop{bottom:auto;height:var(--app-h);transform:translate
   var currentMonday = getMonday(new Date());
   var viewMode = 'grid', selectedSlot = null, selectedMap = {};
   var isAdmin = false, adminPin = '';
-  var inflightWrites = 0, syncing = false, blockBusy = false, blockSeq = 0, flushingQueue = false;
+  var inflightWrites = 0, syncing = false, blockBusy = false, blockSeq = 0, flushingQueue = false, syncGen = 0;
   var pendingSyncAfterEdit = false;
   var bookings = loadLocalBookings();
   var blockedSlots = loadLocalBlocks();
@@ -939,8 +939,14 @@ body.kb-open .modal-backdrop{bottom:auto;height:var(--app-h);transform:translate
   var sheetsUrl = (safeGet(SHEETS_KEY) || DEFAULT_SHEETS_URL).trim();
   function readUrlAccessKey() {
     try {
-      var params = new URLSearchParams(window.location.search || '');
-      var k = (params.get('k') || params.get('key') || '').trim();
+      var search = window.location.search || '';
+      var hash = window.location.hash || '';
+      var params = new URLSearchParams(search);
+      var k = (params.get('k') || params.get('key') || params.get('access_key') || '').trim();
+      if (!k && hash.indexOf('k=') !== -1) {
+        var hm = hash.match(/(?:^|[?&#])(?:k|key)=([^&#]+)/);
+        if (hm && hm[1]) k = decodeURIComponent(hm[1]).trim();
+      }
       if (k) { safeSet(ACCESS_KEY_STORAGE, k); return k; }
     } catch (e) {}
     return (safeGet(ACCESS_KEY_STORAGE) || '').trim();
@@ -1168,11 +1174,13 @@ body.kb-open .modal-backdrop{bottom:auto;height:var(--app-h);transform:translate
     if (silent && (isUserEditing() || document.hidden)) { pendingSyncAfterEdit = true; return; }
     pendingSyncAfterEdit = false;
     syncing = true;
+    var myGen = ++syncGen;
     var seqAtStart = blockSeq;
     try {
       if (!silent) setSync('Ładowanie...', 'err');
       var res = await fetchWithTimeout(buildGetUrl(!isAdmin), { method: 'GET', cache: 'no-store' }, 8000);
       var data = await parseJsonResponse(res);
+      if (myGen !== syncGen) return;
       if (data && data.error === 'unauthorized_key') {
         bookings = [];
         render();
