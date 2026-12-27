@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
-<title>GRAFIK WÓZKA — v16 3D Mobile (Bezpieczna)</title>
+<title>GRAFIK WÓZKA — v17 3D Mobile (RODO)</title>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js" integrity="sha512-qZvrmS2ekKPF2mSznTQsxqPgnpkI4DNTlrdUmTzrDgektczlKNRRhy5X5AAOnx5S09ydFYWWNSfcEqDTTHgtNA==" crossorigin="anonymous" referrerpolicy="no-referrer" defer></script>
 <style>
 :root{
@@ -592,6 +592,9 @@ body.kb-open .modal-backdrop{bottom:auto;height:var(--app-h);transform:translate
       <li><b>Podgląd i PDF:</b> przycisk <b>Szczegóły</b> pokazuje podsumowanie całego tygodnia, a ikona drukarki zapisuje grafik w formacie A4 poziomo (PDF).</li>
       <li><b>Odświeżanie i brak sieci:</b> zielona kontrolka oznacza połączenie z arkuszem. Jeśli chwilowo nie ma internetu, rezerwacja trafi do kolejki i wyśle się po odzyskaniu sieci.</li>
     </ol>
+    <div style="border-top:1px solid var(--border);padding-top:10px;font-size:12.5px;color:var(--muted);line-height:1.45;">
+      <b>Informacja RODO:</b> Dane (imię, nazwisko, termin i miejsce) przetwarzane są wyłącznie w celu organizacji grafiku dla grupy. W widoku ogólnym nazwiska są maskowane (np. <i>Jan K.</i>). Stare rezerwacje są automatycznie usuwane po 90 dniach. W sprawach dostępu lub usunięcia danych skontaktuj się z administratorem grafiku.
+    </div>
     <div class="modal-actions" style="margin-top:4px;">
       <button class="btn-pri" id="closeGuideBtn">Rozumiem</button>
     </div>
@@ -621,6 +624,10 @@ body.kb-open .modal-backdrop{bottom:auto;height:var(--app-h);transform:translate
         <label for="sheetsUrlInput">Wspólny grafik (Google Apps Script URL /exec)</label>
         <input type="url" id="sheetsUrlInput" placeholder="https://script.google.com/macros/s/.../exec" />
       </div>
+      <div class="field">
+        <label for="accessKeyInput">Klucz dostępu grupy (ACCESS_KEY)</label>
+        <input type="password" id="accessKeyInput" placeholder="Wpisz klucz lub użyj ?k=... w linku" autocomplete="off" />
+      </div>
       <div class="status-msg" id="adminStatus"></div>
       <div style="font-size:13px;color:var(--muted);">Tryb admina: <b>×</b> usuwa od razu; ukryte godziny znikają z grafiku i wracają tylko tutaj; <b>Ctrl/Cmd + klik</b> zaznacza wiele terminów.</div>
       <div class="modal-actions">
@@ -639,6 +646,7 @@ body.kb-open .modal-backdrop{bottom:auto;height:var(--app-h);transform:translate
   var HIDDEN_HOURS_KEY = 'grafik_ukryte_godziny_v1';
   var ALLOWED_KEY = 'grafik_dozwolone_v5';
   var SHEETS_KEY = 'grafik_sheets_url_v7';
+  var ACCESS_KEY_STORAGE = 'grafik_access_key_v1';
   var RETRY_QUEUE_KEY = 'grafik_retry_queue_v5';
   var DEFAULT_SHEETS_URL = 'https://script.google.com/macros/s/AKfycbwGSHKHjC3lEEYM4sy0TCwQFD-o1er0BgdwZ8EsSUZqBSuZpQvFfSPO1tBSqI6t1SautA/exec';
   var MAX_PER_SLOT = 2;
@@ -929,6 +937,22 @@ body.kb-open .modal-backdrop{bottom:auto;height:var(--app-h);transform:translate
   var hiddenHours = loadLocalHiddenHours();
   var retryQueue = loadRetryQueue();
   var sheetsUrl = (safeGet(SHEETS_KEY) || DEFAULT_SHEETS_URL).trim();
+  function readUrlAccessKey() {
+    try {
+      var params = new URLSearchParams(window.location.search || '');
+      var k = (params.get('k') || params.get('key') || '').trim();
+      if (k) { safeSet(ACCESS_KEY_STORAGE, k); return k; }
+    } catch (e) {}
+    return (safeGet(ACCESS_KEY_STORAGE) || '').trim();
+  }
+  var accessKey = readUrlAccessKey();
+  function buildGetUrl(masked) {
+    var sep = sheetsUrl.indexOf('?') === -1 ? '?' : '&';
+    var q = [];
+    if (accessKey) q.push('key=' + encodeURIComponent(accessKey));
+    if (masked) q.push('masked=1');
+    return sheetsUrl + (q.length ? sep + q.join('&') : '');
+  }
   var syncState = sheetsUrl ? 'Ładowanie...' : 'Tryb lokalny';
   var syncLed = sheetsUrl ? 'err' : 'off';
   var toastTimer = null, dayIdx = 0, lastMobile = isMobile();
@@ -1072,7 +1096,7 @@ body.kb-open .modal-backdrop{bottom:auto;height:var(--app-h);transform:translate
           method: 'POST',
           redirect: 'follow',
           headers: { 'Content-Type': 'text/plain;charset=utf-8' },
-          body: JSON.stringify(payload)
+          body: JSON.stringify(Object.assign({}, payload, accessKey ? { key: accessKey } : {}))
         }, 10000);
         return await parseJsonResponse(res);
       } catch (e) {
@@ -1142,8 +1166,12 @@ body.kb-open .modal-backdrop{bottom:auto;height:var(--app-h);transform:translate
     var seqAtStart = blockSeq;
     try {
       if (!silent) setSync('Ładowanie...', 'err');
-      var res = await fetchWithTimeout(sheetsUrl, { method: 'GET', cache: 'no-store' }, 8000);
+      var res = await fetchWithTimeout(buildGetUrl(!isAdmin), { method: 'GET', cache: 'no-store' }, 8000);
       var data = await parseJsonResponse(res);
+      if (data && data.error === 'unauthorized_key') {
+        setSync('Brak klucza dostępu', 'off');
+        return;
+      }
       if (data && data.ok && Array.isArray(data.bookings)) {
         setBookings(data.bookings);
         if (Array.isArray(data.blocked) && seqAtStart === blockSeq && !blockBusy) setBlockedSlots(data.blocked);
@@ -1244,11 +1272,13 @@ body.kb-open .modal-backdrop{bottom:auto;height:var(--app-h);transform:translate
       } else if (anyErr) {
         if (mySeq === blockSeq) { blockedSlots = backup; saveLocalBlocks(); }
         setSync('Częściowy błąd', 'err');
-        syncFromSheets(true);
+        if (sheetsUrl && !accessKey) setSync('Podaj klucz (?k=...)', 'off');
+  syncFromSheets(true);
       } else {
         if (firstOk && Array.isArray(firstOk.allowed)) applyAllowedList(firstOk.allowed, true);
         setSync('Połączono', 'ok');
-        syncFromSheets(true);
+        if (sheetsUrl && !accessKey) setSync('Podaj klucz (?k=...)', 'off');
+  syncFromSheets(true);
       }
     } catch (e) {
       if (mySeq === blockSeq) { blockedSlots = backup; saveLocalBlocks(); }
@@ -1889,7 +1919,8 @@ body.kb-open .modal-backdrop{bottom:auto;height:var(--app-h);transform:translate
         if (Array.isArray(data && data.allowed)) applyAllowedList(data.allowed, true);
         setSync('Błąd zapisu', 'err');
         alert('Nie zapisano: ' + ((data && data.error) || 'termin niedostępny lub błąd serwera'));
-        syncFromSheets(true);
+        if (sheetsUrl && !accessKey) setSync('Podaj klucz (?k=...)', 'off');
+  syncFromSheets(true);
       }
     } catch (e) {
       enqueueRetry(item);
@@ -2024,6 +2055,7 @@ body.kb-open .modal-backdrop{bottom:auto;height:var(--app-h);transform:translate
     $('adminModal').classList.add('open');
     $('pinError').textContent = ''; $('adminStatus').textContent = '';
     $('sheetsUrlInput').value = sheetsUrl;
+    $('accessKeyInput').value = accessKey;
     $('pinStep').style.display = isAdmin ? 'none' : 'block';
     $('adminPanel').style.display = isAdmin ? 'flex' : 'none';
     if (isAdmin) renderAdminHiddenHours();
@@ -2044,7 +2076,11 @@ body.kb-open .modal-backdrop{bottom:auto;height:var(--app-h);transform:translate
     $('pinError').textContent = '';
     try {
       var res = await api({ action: 'verifyPin', pin: pin }, 1);
-      if (res && res.ok) { isAdmin = true; adminPin = pin; $('pinInput').value = ''; openAdmin(); render(); }
+      if (res && res.ok) {
+        isAdmin = true; adminPin = pin; $('pinInput').value = '';
+        if (Array.isArray(res.bookings)) setBookings(res.bookings);
+        openAdmin(); render();
+      }
       else $('pinError').textContent = (res && res.error && res.error !== 'unauthorized') ? res.error : 'Nieprawidłowy kod PIN.';
     } catch (e) { $('pinError').textContent = 'Błąd połączenia z serwerem (sprawdź /exec i dostęp „Każdy”).'; }
     finally {
@@ -2063,9 +2099,11 @@ body.kb-open .modal-backdrop{bottom:auto;height:var(--app-h);transform:translate
   $('logoutAdminBtn').addEventListener('click', function () { isAdmin = false; adminPin = ''; clearSelection(); closeAdmin(); render(); });
   $('saveSheetsBtn').addEventListener('click', function () {
     var url = $('sheetsUrlInput').value.trim();
+    var key = $('accessKeyInput').value.trim();
     sheetsUrl = url; safeSet(SHEETS_KEY, url);
+    accessKey = key; safeSet(ACCESS_KEY_STORAGE, key);
     if (!url) { $('adminStatus').textContent = 'Zapisano tryb lokalny.'; setSync('Tryb lokalny', 'off'); render(); return; }
-    $('adminStatus').textContent = 'Zapisano link. Odświeżanie...';
+    $('adminStatus').textContent = 'Zapisano ustawienia. Odświeżanie...';
     syncFromSheets(false);
   });
 
@@ -2130,10 +2168,12 @@ body.kb-open .modal-backdrop{bottom:auto;height:var(--app-h);transform:translate
   syncViewport();
   render();
   flushRetryQueue();
+  if (sheetsUrl && !accessKey) setSync('Podaj klucz (?k=...)', 'off');
   syncFromSheets(true);
   setInterval(function () {
     if (retryQueue.length) flushRetryQueue();
-    syncFromSheets(true);
+    if (sheetsUrl && !accessKey) setSync('Podaj klucz (?k=...)', 'off');
+  syncFromSheets(true);
   }, AUTO_SYNC_MS);
 
   (function initPhysicalPressFeedback() {
