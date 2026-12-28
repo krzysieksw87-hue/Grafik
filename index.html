@@ -3,7 +3,10 @@
 <head>
 <meta charset="UTF-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
-<title>GRAFIK WÓZKA — v17.3 3D Mobile (RODO)</title>
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline' https://cdnjs.cloudflare.com; style-src 'unsafe-inline'; img-src data: blob:; font-src data:; connect-src https://script.google.com https://script.googleusercontent.com; base-uri 'none'; form-action 'none'; object-src 'none'" />
+<meta name="referrer" content="no-referrer" />
+<meta name="robots" content="noindex, nofollow, noarchive" />
+<title>GRAFIK WÓZKA — v17.4 3D Mobile (RODO)</title>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js" integrity="sha512-qZvrmS2ekKPF2mSznTQsxqPgnpkI4DNTlrdUmTzrDgektczlKNRRhy5X5AAOnx5S09ydFYWWNSfcEqDTTHgtNA==" crossorigin="anonymous" referrerpolicy="no-referrer" defer></script>
 <style>
 :root{
@@ -562,7 +565,7 @@ body.kb-open .modal-backdrop{bottom:auto;height:var(--app-h);transform:translate
     <div class="input-row">
       <div class="name-box">
         <div class="name-ghost" id="nameGhost" aria-hidden="true"></div>
-        <input type="text" id="nameInput" class="name-input" placeholder="Imię i nazwisko (min. 3 litery dla podpowiedzi)" autocomplete="off" autocorrect="off" spellcheck="false" maxlength="60" />
+        <input type="text" id="nameInput" class="name-input" placeholder="Imię i nazwisko (np. Jan Kowalski)" autocomplete="off" autocorrect="off" spellcheck="false" maxlength="60" />
       </div>
       <button class="clear-sel-btn" id="clearSelBtn" style="display:none;">Odznacz</button>
       <button class="block-toggle-btn" id="blockToggleBtn" style="display:none;">Zablokuj termin</button>
@@ -586,14 +589,14 @@ body.kb-open .modal-backdrop{bottom:auto;height:var(--app-h);transform:translate
     <h2 id="guideTitle" style="margin:0;font-size:18px;">Samouczek — jak rezerwować</h2>
     <ol class="guide-list">
       <li><b>Wybierz dzień i godzinę:</b> na komputerze kliknij komórkę w tabeli, a na telefonie wybierz dzień na górze i dotknij wybrany wiersz godziny.</li>
-      <li><b>Wpisz imię i nazwisko:</b> użyj podpowiedzi z listy (klawisz <b>Tab</b> lub <b>→</b> na klawiaturze uzupełnia wpis), a następnie kliknij <b>Rezerwuję</b>.</li>
+      <li><b>Wpisz imię i nazwisko</b> dokładnie tak, jak figurujesz na liście grupy, a następnie kliknij <b>Rezerwuję</b>.</li>
       <li><b>Limit miejsc:</b> w jednej godzinie mogą być zapisane maksymalnie 2 osoby. Terminy zablokowane lub minione są nieaktywne.</li>
       <li><b>Zmiana tygodnia i dni:</b> użyj strzałek <b>‹</b> / <b>›</b> oraz przycisku <b>Dziś</b>. Na telefonie możesz też przesuwać widok w lewo lub w prawo (swipe).</li>
       <li><b>Podgląd i PDF:</b> przycisk <b>Szczegóły</b> pokazuje podsumowanie całego tygodnia, a ikona drukarki zapisuje grafik w formacie A4 poziomo (PDF).</li>
       <li><b>Odświeżanie i brak sieci:</b> zielona kontrolka oznacza połączenie z arkuszem. Jeśli chwilowo nie ma internetu, rezerwacja trafi do kolejki i wyśle się po odzyskaniu sieci.</li>
     </ol>
     <div style="border-top:1px solid var(--border);padding-top:10px;font-size:12.5px;color:var(--muted);line-height:1.45;">
-      <b>Informacja RODO:</b> Dane (imię, nazwisko, termin i miejsce) przetwarzane są wyłącznie w celu organizacji grafiku dla grupy. W widoku ogólnym nazwiska są maskowane (np. <i>Jan K.</i>). Stare rezerwacje są automatycznie usuwane po 90 dniach. W sprawach dostępu lub usunięcia danych skontaktuj się z administratorem grafiku.
+      <b>Informacja RODO:</b> Dane (imię, nazwisko, termin i miejsce) przetwarzane są wyłącznie w celu organizacji grafiku dla grupy. Nazwiska są maskowane (np. <i>Jan K.</i>) dla wszystkich; pełne widzi tylko administrator po podaniu PIN-u. Stare rezerwacje są automatycznie usuwane po 90 dniach. W sprawach dostępu lub usunięcia danych skontaktuj się z administratorem grafiku.
     </div>
     <div class="modal-actions" style="margin-top:4px;">
       <button class="btn-pri" id="closeGuideBtn">Rozumiem</button>
@@ -968,7 +971,7 @@ body.kb-open .modal-backdrop{bottom:auto;height:var(--app-h);transform:translate
   var syncLed = sheetsUrl ? 'err' : 'off';
   var toastTimer = null, dayIdx = 0, lastMobile = isMobile();
 
-  applyAllowedList(loadLocalAllowed(), false);
+  try { localStorage.removeItem(ALLOWED_KEY); } catch (e) {} // pełna lista osób tylko dla admina, po PIN
 
   var weekLabelEl = $('weekLabel'), mainEl = $('mainContainer'), selectedInfoEl = $('selectedInfo');
   var nameInputEl = $('nameInput'), bookBtnEl = $('bookBtn'), blockToggleBtnEl = $('blockToggleBtn'), clearSelBtnEl = $('clearSelBtn'), printSheetEl = $('printSheet');
@@ -1178,8 +1181,14 @@ body.kb-open .modal-backdrop{bottom:auto;height:var(--app-h);transform:translate
     var seqAtStart = blockSeq;
     try {
       if (!silent) setSync('Ładowanie...', 'err');
-      var res = await fetchWithTimeout(buildGetUrl(!isAdmin), { method: 'GET', cache: 'no-store' }, 8000);
-      var data = await parseJsonResponse(res);
+      var data;
+      if (isAdmin && adminPin) {
+        data = await api({ action: 'adminState', pin: adminPin }, 1);
+        if (data && data.error === 'unauthorized') { isAdmin = false; adminPin = ''; }
+      } else {
+        var res = await fetchWithTimeout(buildGetUrl(true), { method: 'GET', cache: 'no-store' }, 8000);
+        data = await parseJsonResponse(res);
+      }
       if (myGen !== syncGen) return;
       if (data && data.error === 'unauthorized_key') {
         bookings = [];
@@ -1919,7 +1928,8 @@ body.kb-open .modal-backdrop{bottom:auto;height:var(--app-h);transform:translate
       if (data && data.ok) {
         item.pending = false;
         removeRetry(item.id);
-        if (Array.isArray(data.bookings)) setBookings(data.bookings);
+        if (!isAdmin && Array.isArray(data.bookings)) setBookings(data.bookings);
+        else if (isAdmin) syncFromSheets(true);
         if (Array.isArray(data.blocked) && !blockBusy) setBlockedSlots(data.blocked);
         if (Array.isArray(data.hiddenHours)) setHiddenHours(data.hiddenHours);
         if (Array.isArray(data.allowed)) applyAllowedList(data.allowed, true);
@@ -2091,6 +2101,7 @@ body.kb-open .modal-backdrop{bottom:auto;height:var(--app-h);transform:translate
       if (res && res.ok) {
         isAdmin = true; adminPin = pin; $('pinInput').value = '';
         if (Array.isArray(res.bookings)) setBookings(res.bookings);
+        if (Array.isArray(res.allowed)) applyAllowedList(res.allowed, true);
         openAdmin(); render();
       }
       else $('pinError').textContent = (res && res.error && res.error !== 'unauthorized') ? res.error : 'Nieprawidłowy kod PIN.';
@@ -2108,7 +2119,14 @@ body.kb-open .modal-backdrop{bottom:auto;height:var(--app-h);transform:translate
   $('pinInput').addEventListener('keydown', function (e) { if (e.key === 'Enter') { e.preventDefault(); submitAdminPin(); } });
   $('unlockAdminBtn').addEventListener('click', submitAdminPin);
 
-  $('logoutAdminBtn').addEventListener('click', function () { isAdmin = false; adminPin = ''; clearSelection(); closeAdmin(); render(); });
+  $('logoutAdminBtn').addEventListener('click', function () {
+    isAdmin = false; adminPin = '';
+    allowedNames = []; allowedMap = {}; allowedLoadedFromSheet = false;
+    try { localStorage.removeItem(ALLOWED_KEY); } catch (e) {}
+    bookings = []; saveLocalBookings();            // usuń pełne nazwiska z pamięci urządzenia
+    clearSelection(); closeAdmin(); render();
+    syncFromSheets(false);                           // przeładuj widok zamaskowany
+  });
   $('saveSheetsBtn').addEventListener('click', function () {
     var url = $('sheetsUrlInput').value.trim();
     var key = $('accessKeyInput').value.trim();
