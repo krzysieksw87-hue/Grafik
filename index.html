@@ -754,6 +754,8 @@ table.schedule tbody td.slot-cell.selected,.hour-row.selected,table.schedule tbo
       <b>Informacja RODO:</b> <b>Nie udostępniaj nikomu linku do aplikacji.</b> Dane (imię, nazwisko, termin i miejsce) przetwarzane są wyłącznie w celu organizacji grafiku dla grupy. Nazwiska są maskowane (np. <i>Jan K.</i>) dla wszystkich; pełne widzi tylko administrator po podaniu PIN-u. Stare rezerwacje są automatycznie usuwane po 90 dniach. W sprawach dostępu lub usunięcia danych skontaktuj się z administratorem grafiku.
     </div>
     <div class="modal-actions" style="margin-top:4px;">
+      <button class="btn-sec" id="testCheerBtn">🎉 Test cieszynki</button>
+      <span style="font-size:12px;color:var(--muted);align-self:center">Wersja 01.01-C</span>
       <button class="btn-pri" id="closeGuideBtn">Rozumiem</button>
     </div>
   </div>
@@ -2391,6 +2393,10 @@ table.schedule tbody td.slot-cell.selected,.hour-row.selected,table.schedule tbo
   }
   $('guideBtn').addEventListener('click', openGuide);
   $('closeGuideBtn').addEventListener('click', closeGuide);
+  $('testCheerBtn').addEventListener('click', function () {
+    closeGuide();
+    showToast({ name: 'Test – nic nie zapisano', date: todayIso(), hour: '10:00', location: '' });
+  });
   $('guideModal').addEventListener('click', function (e) { if (e.target === $('guideModal')) closeGuide(); });
 
   function openAdmin() {
