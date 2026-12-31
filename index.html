@@ -607,6 +607,24 @@ table.schedule tbody td.slot-cell.selected,.hour-row.selected,table.schedule tbo
   html .print-sheet .print-table tbody tr:nth-child(even) td.p-cell .p-line{background:#cfe2d5 !important}
   html .print-sheet .p-poster{font-size:9px;font-weight:800}
 }
+.guide{font-size:14px;line-height:1.45;color:var(--text)}
+.guide h3{margin:14px 0 6px;font-size:15px}.guide p{margin:6px 0 0}.guide ul{margin:0;padding-left:18px}
+.g-row{display:flex;gap:6px;align-items:stretch}
+.g-hour,.g-btn{background:#47536b;color:#fff;border-radius:8px;padding:6px 10px;font-weight:700;display:flex;align-items:center}
+.g-tile{flex:1;display:flex;flex-direction:column;gap:3px;background:#fff;color:#222;border:1px solid #c9ced8;border-bottom-width:3px;border-radius:10px;padding:4px;text-align:center;font-size:12px;font-weight:700}
+.g-free{background:#eef5f0;color:#2f5a40;border:1px dashed #9fbeaa;border-radius:6px}
+.g-taken{background:#f8e7e7;color:#3d1a22;border:1px solid #dfbfc1;border-radius:6px}
+.g-sel{box-shadow:0 0 0 3px #3563b8}
+.g-off{background:#d9dce2;color:#454d5c;justify-content:center;min-height:34px;box-shadow:inset 0 3px 6px rgba(30,40,60,.25)}
+.g-input{flex:1;background:#fff;color:#222;border:1px solid #9aa3b5;border-radius:8px;padding:6px 10px}
+.g-warn{margin-top:10px;padding:8px 10px;border-radius:8px;background:#fdf1d6;color:#4a3205;border:1px solid #d9b25c}
+.guide h3.g-admin{border-top:1px solid var(--border);padding-top:10px}
+.book-toast-fun{flex-shrink:0;line-height:0}
+.book-toast-fun .hop{animation:hop .6s ease-in-out 4;transform-origin:40px 62px}
+.book-toast-fun .conf{animation:conf .9s ease-out 3;transform-origin:40px 36px}
+@keyframes hop{0%,100%{transform:translateY(0)}50%{transform:translateY(-8px) rotate(5deg)}}
+@keyframes conf{0%{transform:scale(.4);opacity:0}40%{opacity:1}100%{transform:scale(1.08);opacity:.85}}
+@media (prefers-reduced-motion:reduce){.book-toast-fun *{animation:none !important}}
 </style>
 </head>
 <body>
@@ -648,7 +666,10 @@ table.schedule tbody td.slot-cell.selected,.hour-row.selected,table.schedule tbo
 </div>
 
 <div class="book-toast" id="bookToast" role="status" aria-live="polite" title="Kliknij, aby zamknąć">
-  <div class="book-toast-check" aria-hidden="true">&#10003;</div>
+  <div class="book-toast-fun" aria-hidden="true"><svg viewBox="0 0 80 72" width="72" height="65">
+  <g class="conf"><circle cx="9" cy="14" r="3" fill="#e8737d"/><circle cx="70" cy="10" r="3" fill="#4f86d9"/><rect x="62" y="56" width="6" height="6" fill="#e9a23b" transform="rotate(20 65 59)"/><rect x="11" y="55" width="6" height="6" fill="#55a878" transform="rotate(-25 14 58)"/><circle cx="40" cy="5" r="2.5" fill="#9a6fc4"/></g>
+  <g class="hop"><path d="M20 34 L8 22 M60 34 L72 22" stroke="#c98a12" stroke-width="5" stroke-linecap="round"/><circle cx="40" cy="40" r="23" fill="#ffd54a" stroke="#c98a12" stroke-width="2.5"/>
+  <path d="M29 35q4-6 8 0M43 35q4-6 8 0" fill="none" stroke="#3b2a08" stroke-width="3" stroke-linecap="round"/><path d="M28 45h24q-2 13-12 13t-12-13z" fill="#7a2f2f"/></g></svg></div>
   <div>
     <div class="book-toast-title">Rezerwacja potwierdzona!</div>
     <div class="book-toast-sub" id="bookToastSub"></div>
@@ -660,14 +681,28 @@ table.schedule tbody td.slot-cell.selected,.hour-row.selected,table.schedule tbo
 <div class="modal-backdrop" id="guideModal" role="dialog" aria-modal="true" aria-labelledby="guideTitle">
   <div class="modal">
     <h2 id="guideTitle" style="margin:0;font-size:18px;">Samouczek — jak rezerwować</h2>
-    <ol class="guide-list">
-      <li><b>Wybierz dzień i godzinę:</b> na komputerze kliknij komórkę w tabeli, a na telefonie wybierz dzień na górze i dotknij wybrany wiersz godziny.</li>
-      <li><b>Wpisz imię i nazwisko</b> dokładnie tak, jak figurujesz na liście grupy, a następnie kliknij <b>Rezerwuję</b>.</li>
-      <li><b>Limit miejsc:</b> w jednej godzinie mogą być zapisane maksymalnie 2 osoby. Terminy zablokowane lub minione są nieaktywne.</li>
-      <li><b>Zmiana tygodnia i dni:</b> użyj strzałek <b>‹</b> / <b>›</b> oraz przycisku <b>Dziś</b>. Na telefonie możesz też przesuwać widok w lewo lub w prawo (swipe).</li>
-      <li><b>Podgląd i PDF:</b> przycisk <b>Szczegóły</b> pokazuje podsumowanie całego tygodnia, a ikona drukarki zapisuje grafik w formacie A4 poziomo (PDF).</li>
-      <li><b>Odświeżanie i brak sieci:</b> zielona kontrolka oznacza połączenie z arkuszem. Jeśli chwilowo nie ma internetu, rezerwacja trafi do kolejki i wyśle się po odzyskaniu sieci.</li>
-    </ol>
+    <div class="guide">
+      <h3>1. Znajdź wolny termin</h3>
+      <div class="g-row"><span class="g-hour">09:00</span><div class="g-tile"><span class="g-free">+ Wolne</span><span class="g-free">+ Wolne</span></div><div class="g-tile"><span class="g-taken">Jan K.</span><span class="g-free">+ Wolne</span></div></div>
+      <p>Wybierz tydzień strzałkami <b>‹ ›</b> (na telefonie także dzień u góry). <b>Zielone pole</b> jest wolne, <b>różowe</b> zajęte. W jednej godzinie mogą być 2 osoby.</p>
+      <h3>2. Dotknij kafelka</h3>
+      <div class="g-row"><span class="g-hour">09:00</span><div class="g-tile g-sel"><span class="g-free">+ Wolne</span><span class="g-free">+ Wolne</span></div></div>
+      <p>Wybrany termin dostanie niebieską obwódkę.</p>
+      <h3>3. Wpisz się i potwierdź</h3>
+      <div class="g-row"><span class="g-input">Jan Kowalski</span><span class="g-btn">Rezerwuję</span></div>
+      <p>Na dole wpisz imię i nazwisko i naciśnij <b>Rezerwuję</b>. Poczekaj na komunikat „Rezerwacja potwierdzona!”. W grafiku pojawisz się jako <b>Jan K.</b></p>
+      <h3>Nie można się wpisać</h3>
+      <div class="g-row"><div class="g-tile g-off">✖ Minęło</div><div class="g-tile g-off">🔒 Zablokowane</div></div>
+      <div class="g-warn"><b>Pomylony termin?</b> Nie usuniesz wpisu samodzielnie. Skontaktuj się z administratorem.</div>
+      <p><b>Szczegóły</b> pokazują cały tydzień, a ikona 🖨 drukuje grafik.</p>
+      <h3 class="g-admin">Dla administratora</h3>
+      <ul>
+        <li><b>Wejście:</b> ikona ⚙ i PIN.</li>
+        <li><b>Usuwanie wpisu:</b> <b>×</b> przy nazwisku.</li>
+        <li><b>Blokada:</b> zaznacz termin (na komputerze kilka z <b>Ctrl</b>), potem „Zablokuj termin” lub „Odblokuj”.</li>
+        <li><b>Plakaty:</b> w panelu wybierz plakat przy dacie albo użyj „Jeden plakat na kilka dat”.</li>
+      </ul>
+    </div>
     <div style="border-top:1px solid var(--border);padding-top:10px;font-size:12.5px;color:var(--muted);line-height:1.45;">
       <b>Informacja RODO:</b> Dane (imię, nazwisko, termin i miejsce) przetwarzane są wyłącznie w celu organizacji grafiku dla grupy. Nazwiska są maskowane (np. <i>Jan K.</i>) dla wszystkich; pełne widzi tylko administrator po podaniu PIN-u. Stare rezerwacje są automatycznie usuwane po 90 dniach. W sprawach dostępu lub usunięcia danych skontaktuj się z administratorem grafiku.
     </div>
