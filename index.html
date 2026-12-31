@@ -535,40 +535,30 @@ body.kb-open .modal-backdrop{bottom:auto;height:var(--app-h);transform:translate
   box-shadow:inset 0 3px 7px rgba(15,32,53,.38) !important;
 }
 
-/* === Czytelność kafelków === */
-table.schedule tbody tr:nth-child(odd) td.slot-cell:not(.slot-blocked):not(.past):not(.selected):not(.multi-selected),
-table.schedule tbody tr:nth-child(odd) td.time-col{background:#ffffff !important}
-table.schedule tbody tr:nth-child(even) td.slot-cell:not(.slot-blocked):not(.past):not(.selected):not(.multi-selected),
-table.schedule tbody tr:nth-child(even) td.time-col{background:#e3eefb !important}
-.hour-row:not(.slot-blocked):not(.past):not(.selected):not(.multi-selected){background:#ffffff !important}
-.hour-row:nth-of-type(even):not(.slot-blocked):not(.past):not(.selected):not(.multi-selected){background:#e3eefb !important}
-.entry,.hr-body .entry{color:#0b1f14;font-weight:700;font-size:clamp(12px,1.2vw,14px)}
-.hr-body .entry{font-size:15px}
-.slot-cell.past,.hour-row.past{background:#dfe3e8 !important}
-.slot-cell.slot-blocked,.hour-row.slot-blocked{background:repeating-linear-gradient(-45deg,#e6e9ee,#e6e9ee 7px,#d5dae2 7px,#d5dae2 14px) !important}
-.slot-cell.past .entry,.hour-row.past .entry{opacity:1;color:#1f2937}
-.slot-blocked-label,.slot-past-label,.past .hr-free{margin:auto 0;flex-shrink:0;font-size:11.5px;font-weight:800;text-transform:uppercase;text-align:center;color:#334155;background:#fff;border:1px solid #94a3b8;border-radius:6px;padding:2px 4px}
-/* minęło i zablokowane: zagłębione, wycieniowane */
-.slot-cell.past,.hour-row.past{background:#dde2e9 !important;box-shadow:inset 0 4px 9px rgba(15,32,53,.24),inset 0 -1px 0 #fff !important}
-.slot-cell.slot-blocked,.hour-row.slot-blocked{background:repeating-linear-gradient(-45deg,#dde2e9,#dde2e9 7px,#d3d9e2 7px,#d3d9e2 14px) !important;box-shadow:inset 0 4px 9px rgba(15,32,53,.28),inset 0 -1px 0 #fff !important}
-.slot-past-label,.past .hr-free{background:transparent;border:0;color:#475569}
-.slot-blocked-label{background:rgba(255,255,255,.75)}
-.past .entry,.slot-blocked .entry{box-shadow:none !important}
-/* napis "Wolne" trochę większy */
-.slot-free,.slot-cell:not(.has-bookings) .slot-free{font-size:11.5px;font-weight:700}
-.hour-row:not(.past) .hr-free{font-size:13.5px;font-weight:700}
-/* zielone = wolne, czerwone = zajęte; odcień zmienia się co godzinę */
-table.schedule tbody tr:nth-child(odd) td.slot-cell:not(.slot-blocked):not(.past):not(.selected):not(.multi-selected){background:#e8f6ec !important}
-table.schedule tbody tr:nth-child(even) td.slot-cell:not(.slot-blocked):not(.past):not(.selected):not(.multi-selected){background:#cbe8d3 !important}
-.hour-row:not(.slot-blocked):not(.past):not(.selected):not(.multi-selected){background:#e8f6ec !important}
-.hour-row:nth-of-type(even):not(.slot-blocked):not(.past):not(.selected):not(.multi-selected){background:#cbe8d3 !important}
-table.schedule tbody tr:nth-child(odd) td.slot-cell.full:not(.slot-blocked):not(.past):not(.selected):not(.multi-selected){background:#fbe9e9 !important}
-table.schedule tbody tr:nth-child(even) td.slot-cell.full:not(.slot-blocked):not(.past):not(.selected):not(.multi-selected){background:#f3d1d1 !important}
-.hour-row.full:not(.slot-blocked):not(.past):not(.selected):not(.multi-selected){background:#fbe9e9 !important}
-.hour-row:nth-of-type(even).full:not(.slot-blocked):not(.past):not(.selected):not(.multi-selected){background:#f3d1d1 !important}
-table.schedule tbody tr:nth-child(odd) .entry,.hour-row .entry{background:#f9dada !important;border-color:#b85a56 !important;color:#3f0d0d !important}
-table.schedule tbody tr:nth-child(even) .entry,.hour-row:nth-of-type(even) .entry{background:#efbcbc !important;border-color:#96403d !important;color:#3f0d0d !important}
-table.schedule tbody td.past .entry,.hour-row.past .entry{background:#eceff3 !important;border-color:#7b8798 !important;color:#1f2937 !important}
+/* === Grafik 3D === */
+@media screen{
+table.schedule{border-collapse:separate !important;border-spacing:7px 10px !important;background:#e9eef6}
+table.schedule td{border:0 !important}
+table.schedule tbody td.time-col{background:linear-gradient(180deg,#3b6fb5,#24508c) !important;color:#fff !important;font-weight:800;font-size:14px;border-radius:12px;box-shadow:0 5px 0 #17355f,0 8px 14px rgba(15,32,53,.2),0 0 0 7px #e9eef6 !important}
+table.schedule tbody td.slot-cell,.hour-row{--top:#f1fbf4;--bot:#d3efdc;--edge:#7fbd95;border-radius:14px !important;background:linear-gradient(180deg,var(--top),var(--bot)) !important;box-shadow:0 5px 0 var(--edge),0 9px 15px rgba(15,32,53,.16),inset 0 1px 0 #fff !important;transition:transform .1s,box-shadow .1s,filter .1s}
+table.schedule tbody tr:nth-child(even) td.slot-cell,.hour-row:nth-of-type(even){--top:#dcf3e3;--bot:#b9e2c6;--edge:#5fa679}
+table.schedule tbody td.slot-cell.full,.hour-row.full{--top:#fdf0f0;--bot:#f6d8d8;--edge:#cf9391}
+table.schedule tbody tr:nth-child(even) td.slot-cell.full,.hour-row.full:nth-of-type(even){--top:#f9e0e0;--bot:#eec0c0;--edge:#b97472}
+.hour-row{border:0 !important;margin:10px 10px 14px}
+.hour-row .hr-time{background:linear-gradient(180deg,#3b6fb5,#24508c);color:#fff !important;border-radius:10px;box-shadow:0 3px 0 #17355f}
+.entry,.hr-body .entry{border:0 !important;border-radius:10px !important;padding-left:10px;background:linear-gradient(180deg,#fbe0e0,#f1bcbc) !important;box-shadow:0 3px 0 #bd6f6c,inset 0 1px 0 rgba(255,255,255,.85) !important;color:#4a1010 !important;font-weight:800;font-size:clamp(12.5px,1.2vw,14.5px);margin-bottom:3px}
+table.schedule tbody tr:nth-child(even) .entry,.hour-row:nth-of-type(even) .entry{background:linear-gradient(180deg,#f5cccc,#e7a5a5) !important;box-shadow:0 3px 0 #a65552,inset 0 1px 0 rgba(255,255,255,.7) !important}
+.slot-free,.slot-cell:not(.has-bookings) .slot-free,.hour-row:not(.past) .hr-free{color:#14532d;font-size:12px;font-weight:800;text-align:center}
+.slot-cell:not(.has-bookings) .slot-free{margin:auto}
+.slot-free::before,.hour-row:not(.past) .hr-free::before{content:"+ "}
+table.schedule tbody td.slot-cell.past,.hour-row.past,table.schedule tbody td.slot-cell.slot-blocked,.hour-row.slot-blocked{background:#dce1e9 !important;box-shadow:inset 0 4px 9px rgba(15,32,53,.26),inset 0 -1px 0 #fff !important;transform:none}
+table.schedule tbody td.slot-cell.slot-blocked,.hour-row.slot-blocked{background:repeating-linear-gradient(-45deg,#dce1e9,#dce1e9 7px,#d2d8e2 7px,#d2d8e2 14px) !important}
+table.schedule tbody td.past .entry,table.schedule tbody td.slot-blocked .entry,.hour-row.past .entry,.hour-row.slot-blocked .entry{background:#eef1f5 !important;color:#3b4656 !important;box-shadow:none !important}
+.slot-past-label,.past .hr-free{margin:auto 0;color:#64748b;font-size:11px;font-weight:800;text-transform:uppercase;text-align:center}
+.slot-blocked-label{margin:auto 0;background:rgba(255,255,255,.8);border:0;border-radius:8px;color:#334155;font-size:11.5px;font-weight:800;text-transform:uppercase;text-align:center;padding:3px}
+table.schedule tbody td.slot-cell.selected,.hour-row.selected,table.schedule tbody td.slot-cell.multi-selected,.hour-row.multi-selected{background:linear-gradient(180deg,#d9e9ff,#b5d2fb) !important;box-shadow:0 0 0 3px #1d4ed8,0 7px 16px rgba(29,78,216,.35) !important}
+@media (hover:hover){table.schedule tbody td.slot-cell:hover:not(.past):not(.full):not(.slot-blocked){transform:translateY(-2px);filter:brightness(1.04)}}
+}
 @media print{
   .print-table tbody tr td.p-cell{background:#e8f6ec !important}
   .print-table tbody tr:nth-child(even) td.p-cell{background:#cbe8d3 !important}
