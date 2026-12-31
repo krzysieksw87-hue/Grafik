@@ -586,6 +586,27 @@ table.schedule tbody td.slot-cell.selected,.hour-row.selected,table.schedule tbo
   html .print-sheet .print-table tbody tr td.p-cell .p-line{margin:0 0 1mm !important}
   .p-poster{font-size:9.5px;font-weight:800;margin-top:1px}
 }
+.poster,.p-poster{white-space:normal !important;overflow:visible !important;text-overflow:clip !important;overflow-wrap:anywhere;line-height:1.2;height:auto !important}
+/* wydruk jak w aplikacji, zawsze jedna strona A4 */
+@page{size:A4 landscape;margin:5mm}
+@media print{
+  *{-webkit-print-color-adjust:exact !important;print-color-adjust:exact !important}
+  html,body{margin:0 !important;padding:0 !important;height:auto !important;min-height:0 !important;overflow:hidden !important}
+  html .print-sheet{width:100% !important;height:198mm !important;min-height:0 !important;margin:0 !important;padding:0 !important;overflow:hidden;break-inside:avoid;page-break-after:avoid}
+  html .print-sheet .print-table{border-collapse:separate !important;border-spacing:1.2mm 1.2mm !important;border:0 !important;background:#eef0f4;table-layout:fixed}
+  html .print-sheet .print-table th{border:1.5px solid #8a93a6 !important;border-bottom:3px solid #2d63a8 !important;border-radius:2.5mm;background:#fff !important;vertical-align:top}
+  html .print-sheet .print-table td{border-radius:2.5mm;border:1.5px solid #8a93a6 !important;border-bottom-width:3px !important}
+  html .print-sheet .print-table tbody tr td:not(.p-cell){background:#47536b !important;color:#fff !important;font-weight:800}
+  html .print-sheet .print-table tbody tr td.p-cell{background:#fff !important;padding:.6mm !important;height:calc(var(--ph) * 2 + 2mm) !important}
+  html .print-sheet .print-table tbody tr:nth-child(even) td.p-cell{background:#dde1e9 !important}
+  html .print-sheet .print-table tbody tr td.p-cell.p-blocked{background:repeating-linear-gradient(-45deg,#d9dce2,#d9dce2 5px,#cfd3db 5px,#cfd3db 10px) !important}
+  html .print-sheet .print-table tbody tr td.p-cell .p-entry,html .print-sheet .print-table tbody tr td.p-cell .p-line{height:var(--ph) !important;min-height:0 !important;margin:0 0 .6mm !important;padding:0 1.5mm !important;justify-content:center;border-radius:1.8mm;line-height:1;font-size:min(13px, calc(var(--ph) * .72)) !important;font-weight:800;white-space:nowrap}
+  html .print-sheet .print-table tbody tr td.p-cell .p-entry{background:#f8e7e7 !important;border:1px solid #b98a8d !important}
+  html .print-sheet .print-table tbody tr:nth-child(even) td.p-cell .p-entry{background:#e6c1c5 !important}
+  html .print-sheet .print-table tbody tr td.p-cell .p-line{background:#eef5f0 !important;border:1px dashed #6f9a80 !important}
+  html .print-sheet .print-table tbody tr:nth-child(even) td.p-cell .p-line{background:#cfe2d5 !important}
+  html .print-sheet .p-poster{font-size:9px;font-weight:800}
+}
 </style>
 </head>
 <body>
@@ -1158,7 +1179,22 @@ table.schedule tbody td.slot-cell.selected,.hour-row.selected,table.schedule tbo
     if (controller) merged.signal = controller.signal;
     return fetch(url, merged).finally(function () { if (timer) clearTimeout(timer); });
   }
-  async function api(payload, retries) {
+  // operacje administratora z tej samej chwili idą jednym żądaniem
+  var batchQueue = [];
+  function api(payload, retries) {
+    if (['delete', 'block', 'unblock', 'setPoster'].indexOf(payload.action) === -1) return apiSend(payload, retries);
+    return new Promise(function (resolve, reject) {
+      batchQueue.push({ payload: payload, resolve: resolve, reject: reject });
+      if (batchQueue.length > 1) return;
+      setTimeout(function () {
+        var group = batchQueue.splice(0);
+        apiSend({ action: 'batch', pin: group[0].payload.pin, ops: group.map(function (g) { return g.payload; }) }, retries)
+          .then(function (data) { group.forEach(function (g) { g.resolve(data); }); },
+                function (err) { group.forEach(function (g) { g.reject(err); }); });
+      }, 40);
+    });
+  }
+  async function apiSend(payload, retries) {
     var maxAttempts = (retries !== undefined ? retries : 1) + 1;
     var lastErr = null;
     for (var attempt = 0; attempt < maxAttempts; attempt++) {
@@ -1337,7 +1373,7 @@ table.schedule tbody td.slot-cell.selected,.hour-row.selected,table.schedule tbo
 
     try {
       var action = wantBlock ? 'block' : 'unblock';
-      var results = await runWithConcurrency(targets, WRITE_CONCURRENCY, function (s) {
+      var results = await runWithConcurrency(targets, 200, function (s) {
         return api({ action: action, date: s.iso, hour: s.hour, pin: adminPin }, 1);
       });
       var firstOk = null, authErr = false, anyErr = false;
@@ -1448,7 +1484,7 @@ table.schedule tbody td.slot-cell.selected,.hour-row.selected,table.schedule tbo
     });
     html += '</tbody></table><div class="print-foot"><span>Wygenerowano: ' + escHtml(stamp) + '</span><span>Max ' + MAX_PER_SLOT + ' osoby / godz.</span></div>';
     printSheetEl.innerHTML = html;
-    printSheetEl.style.setProperty('--ph', Math.min(20, (170 / Math.max(1, hoursToPrint.length) - 2.5) / 2) + 'mm');
+    printSheetEl.style.setProperty('--ph', Math.max(3.6, Math.min(18, 158 / Math.max(1, hoursToPrint.length) / 2 - 2)) + 'mm');
   }
 
   function roundRectPath(ctx, x, y, w, h, r) {
@@ -1791,8 +1827,9 @@ table.schedule tbody td.slot-cell.selected,.hour-row.selected,table.schedule tbo
   }
   function posterHtml(iso) {
     var cur = posters[iso] || '';
-    if (!isAdmin) return cur ? '<div class="poster">' + escHtml(cur) + '</div>' : '';
-    return '<select class="poster-sel" data-date="' + iso + '"><option value="">– plakat –</option>' +
+    var title = cur ? '<div class="poster">' + escHtml(cur) + '</div>' : '';
+    if (!isAdmin) return title;
+    return title + '<select class="poster-sel" data-date="' + iso + '"><option value="">– plakat –</option>' +
       posterList.map(function (n) { return '<option value="' + escHtml(n) + '"' + (n === cur ? ' selected' : '') + '>' + escHtml(n) + '</option>'; }).join('') + '</select>';
   }
   document.addEventListener('change', async function (ev) {
@@ -1852,14 +1889,13 @@ table.schedule tbody td.slot-cell.selected,.hour-row.selected,table.schedule tbo
     var status = $('bulkStatus'), name = $('bulkPosterName').value, done = 0;
     if (!picked.length) { status.textContent = 'Zaznacz daty.'; return; }
     t.disabled = true;
-    for (var i = 0; i < picked.length; i++) {
-      status.textContent = 'Zapisuję ' + (i + 1) + ' z ' + picked.length + '…';
-      try {
-        var res = await api({ action: 'setPoster', pin: adminPin, date: picked[i].value, poster: name }, 1);
-        if (!res || !res.ok) break;
-        applyPosters(res); done++; picked[i].checked = false;
-      } catch (e) { break; }
-    }
+    status.textContent = 'Zapisuję ' + picked.length + '…';
+    try {
+      var all = await Promise.all(picked.map(function (c) {
+        return api({ action: 'setPoster', pin: adminPin, date: c.value, poster: name }, 1);
+      }));
+      if (all[0] && all[0].ok) { applyPosters(all[0]); done = picked.length; picked.forEach(function (c) { c.checked = false; }); }
+    } catch (e) {}
     t.disabled = false;
     status.textContent = done === picked.length ? 'Zapisano: ' + done : 'Zapisano ' + done + ' z ' + picked.length + '. Spróbuj ponownie.';
     render();
@@ -1958,6 +1994,7 @@ table.schedule tbody td.slot-cell.selected,.hour-row.selected,table.schedule tbo
         }
       });
       html += '<div class="ov-card' + (d.iso === tIso ? ' today' : (d.iso < tIso ? ' past' : '')) + '"><div class="ov-head"><strong>' + escHtml(d.name + ' ' + d.short) + '</strong><span class="loc-badge ' + (d.location === 'Cmentarz' ? 'loc-cmentarz' : 'loc-netto') + '">' + escHtml(d.location) + '</span></div>' +
+        (posters[d.iso] ? '<div class="poster">' + escHtml(posters[d.iso]) + '</div>' : '') +
         '<div class="ov-list">' + rows.join('') + '</div></div>';
     });
     html += '</div>';
