@@ -671,6 +671,16 @@ html body [data-day-idx]{border:1px solid #0f6b70 !important}
   html body .print-sheet .print-table tbody tr td:not(.p-cell){background:#0f6b70 !important;color:#fff !important;border:1.5px solid #0a4b4f !important}
   html body .print-sheet .print-banner{background:#0f6b70 !important;color:#fff !important}
 }
+/* paleta A na telefonie: przyciski dni i podsumowanie */
+@media screen{
+html body .mobile-days{background:#faf7f2 !important;border-bottom:1px solid #e2dacd}
+html body .mobile-days .chip{background:#fffdf9 !important;color:#12363a !important;border:1px solid #cfc5b4 !important;border-top:4px solid #0f6b70 !important}
+html body .mobile-days .chip small{color:#4d6669 !important}
+html body .mobile-days .chip.sel{background:linear-gradient(160deg,#148186,#0f6b70) !important;color:#fff !important;border-color:#0a4b4f !important;box-shadow:0 3px 0 #0a4b4f !important}
+html body .mobile-days .chip.sel small{color:#fff !important}
+html body .ov-head{border-bottom:3px solid #0f6b70;color:#12363a}
+html body .ov-hour{color:#0f6b70 !important}
+}
 </style>
 </head>
 <body>
@@ -771,7 +781,7 @@ html body [data-day-idx]{border:1px solid #0f6b70 !important}
     </div>
     <div class="modal-actions" style="margin-top:4px;">
       <button class="btn-sec" id="testCheerBtn">🎉 Test cieszynki</button>
-      <span style="font-size:12px;color:var(--muted);align-self:center">Wersja 01.01-G</span>
+      <span style="font-size:12px;color:var(--muted);align-self:center">Wersja 01.01-H</span>
       <button class="btn-pri" id="closeGuideBtn">Rozumiem</button>
     </div>
   </div>
