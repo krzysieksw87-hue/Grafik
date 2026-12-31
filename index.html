@@ -630,6 +630,12 @@ table.schedule tbody td.slot-cell.selected,.hour-row.selected,table.schedule tbo
   html .print-sheet .print-banner{display:flex !important;align-items:center;justify-content:center;gap:6mm;height:11mm;margin:0 0 1mm;border-radius:2.5mm;background:linear-gradient(90deg,#234a80,#2f68ad) !important;color:#fff !important;font-size:20px;font-weight:900;letter-spacing:1.5px;-webkit-print-color-adjust:exact;print-color-adjust:exact}
   html .print-sheet .print-banner span{font-size:13px;letter-spacing:0;font-weight:700}
 }
+#adminModal .modal>*,#adminPanel>*{flex-shrink:0}
+.adm{border:1px solid var(--border);border-radius:10px;background:var(--panel-2);padding:0 12px}
+.adm summary{cursor:pointer;font-weight:700;font-size:14px;padding:12px 0}
+.adm[open]{padding-bottom:12px}
+.adm .field{margin-bottom:8px}
+#adminPanel .poster-sel,#bulkPosterName{width:100%;min-height:36px;margin:2px 0}
 </style>
 </head>
 <body>
@@ -731,16 +737,13 @@ table.schedule tbody td.slot-cell.selected,.hour-row.selected,table.schedule tbo
         <button class="btn-pri" id="unlockAdminBtn">Odblokuj</button>
       </div>
     </div>
-    <div id="adminPanel" style="display:none;flex-direction:column;gap:12px;">
-      <div class="hidden-hours-box">
-        <div class="hidden-hours-title">Plakaty w wyświetlanym tygodniu</div>
-        <div id="adminPosters"></div>
-        <div id="bulkPosters" style="margin-top:12px"></div>
-      </div>
-      <div class="hidden-hours-box">
-        <div class="hidden-hours-title">Ukryte godziny (do odwołania — kliknij, aby ukryć/przywrócić)</div>
-        <div class="hidden-hours-grid" id="adminHiddenHoursGrid"></div>
-      </div>
+    <div id="adminPanel" style="display:none;flex-direction:column;gap:10px;">
+      <div style="font-size:13px;color:var(--muted);"><b>×</b> przy nazwisku usuwa wpis. <b>Ctrl/Cmd + klik</b> zaznacza kilka terminów do blokady.</div>
+      <div class="status-msg" id="adminStatus"></div>
+      <details class="adm"><summary>🖼 Plakaty w tym tygodniu</summary><div id="adminPosters"></div></details>
+      <details class="adm"><summary>📅 Jeden plakat na kilka dat</summary><div id="bulkPosters"></div></details>
+      <details class="adm"><summary>🕘 Ukryte godziny</summary><div class="hidden-hours-grid" id="adminHiddenHoursGrid"></div></details>
+      <details class="adm"><summary>🔗 Ustawienia połączenia</summary>
       <div class="field">
         <label for="sheetsUrlInput">Wspólny grafik (Google Apps Script URL /exec)</label>
         <input type="url" id="sheetsUrlInput" placeholder="https://script.google.com/macros/s/.../exec" />
@@ -749,11 +752,9 @@ table.schedule tbody td.slot-cell.selected,.hour-row.selected,table.schedule tbo
         <label for="accessKeyInput">Klucz dostępu grupy (ACCESS_KEY)</label>
         <input type="password" id="accessKeyInput" placeholder="Wpisz klucz lub użyj ?k=... w linku" autocomplete="off" />
       </div>
-      <div class="status-msg" id="adminStatus"></div>
-      <div style="font-size:13px;color:var(--muted);">Tryb admina: <b>×</b> usuwa od razu; ukryte godziny znikają z grafiku i wracają tylko tutaj; <b>Ctrl/Cmd + klik</b> zaznacza wiele terminów.</div>
+      <button class="btn-pri" id="saveSheetsBtn">Zapisz link</button></details>
       <div class="modal-actions">
         <button class="btn-sec" id="logoutAdminBtn">Wyłącz tryb admina</button>
-        <button class="btn-pri" id="saveSheetsBtn">Zapisz link</button>
         <button class="btn-sec" id="closeAdminBtn2">Zamknij</button>
       </div>
     </div>
@@ -1881,7 +1882,20 @@ table.schedule tbody td.slot-cell.selected,.hour-row.selected,table.schedule tbo
     return parts[parts.length - 1] + ' ' + parts[0].charAt(0).toLocaleUpperCase('pl-PL') + '.';
   }
 
-  var posters = {}, posterList = [];
+  var posters = {}, posterList = [], adminLoading = false;
+  async function loadAdminData() {
+    adminLoading = true; renderAdminPosters();
+    try {
+      var res = await api({ action: 'adminState', pin: adminPin }, 1);
+      if (res && res.ok) {
+        applyPosters(res);
+        if (Array.isArray(res.bookings)) setBookings(res.bookings);
+        if (Array.isArray(res.allowed)) applyAllowedList(res.allowed, true);
+      } else setSync('Nie pobrano danych', 'err');
+    } catch (e) { setSync('Nie pobrano danych', 'err'); }
+    adminLoading = false;
+    renderAdminPosters(); renderBulkPosters(); render();
+  }
   function applyPosters(data) {
     if (data && data.posters) posters = data.posters;
     if (data && Array.isArray(data.posterList)) posterList = data.posterList;
@@ -1908,9 +1922,9 @@ table.schedule tbody td.slot-cell.selected,.hour-row.selected,table.schedule tbo
   function renderAdminPosters() {
     var box = $('adminPosters');
     if (!box) return;
-    if (!posterList.length) { box.textContent = 'Brak listy plakatów. Sprawdź zakładkę „Plakaty” i wdrożenie Kod.gs 17.0.'; return; }
+    if (!posterList.length) { box.textContent = adminLoading ? 'Ładuję…' : 'Brak listy plakatów. Sprawdź zakładkę „Plakaty” i wdrożenie Kod.gs 17.0.'; return; }
     box.innerHTML = getWeekDays().map(function (d) {
-      return '<label style="display:flex;justify-content:space-between;align-items:center;gap:8px;margin-top:6px;font-size:13px;font-weight:700"><span>' +
+      return '<label style="display:flex;flex-direction:column;gap:2px;margin-top:6px;font-size:13px;font-weight:700"><span>' +
         escHtml(d.name + ' ' + d.iso.split('-').reverse().join('.') + ' · ' + d.location) + '</span>' + posterHtml(d.iso) + '</label>';
     }).join('');
   }
@@ -1929,8 +1943,7 @@ table.schedule tbody td.slot-cell.selected,.hour-row.selected,table.schedule tbo
       }
     }
     var btn = 'type="button" class="admin-hour-chip" data-bulk=';
-    box.innerHTML = '<div class="hidden-hours-title">Jeden plakat na kilka dat</div>' +
-      '<select class="poster" id="bulkPosterName" style="margin:6px 0"><option value="">– usuń plakat –</option>' +
+    box.innerHTML = '<select class="poster" id="bulkPosterName" style="margin:6px 0"><option value="">– usuń plakat –</option>' +
       posterList.map(function (n) { return '<option value="' + escHtml(n) + '">' + escHtml(n) + '</option>'; }).join('') + '</select>' +
       '<div><button ' + btn + '"Cmentarz">Wszystkie Cmentarz</button> <button ' + btn + '"Netto">Wszystkie Netto</button> <button ' + btn + '"">Odznacz</button></div>' +
       '<div style="max-height:180px;overflow:auto;margin:6px 0">' + rows + '</div>' +
@@ -2347,6 +2360,7 @@ table.schedule tbody td.slot-cell.selected,.hour-row.selected,table.schedule tbo
         if (Array.isArray(res.bookings)) setBookings(res.bookings);
         if (Array.isArray(res.allowed)) applyAllowedList(res.allowed, true);
         openAdmin(); render();
+        loadAdminData();
       }
       else $('pinError').textContent = (res && res.error && res.error !== 'unauthorized') ? res.error : 'Nieprawidłowy kod PIN.';
     } catch (e) { $('pinError').textContent = 'Błąd połączenia z serwerem (sprawdź /exec i dostęp „Każdy”).'; }
