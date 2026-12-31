@@ -736,7 +736,7 @@ table.schedule tbody td.slot-cell.selected,.hour-row.selected,table.schedule tbo
       <p>Wybrany termin dostanie niebieską obwódkę.</p>
       <h3>3. Wpisz się i potwierdź</h3>
       <div class="g-row"><span class="g-input">Jan Kowalski</span><span class="g-btn">Rezerwuję</span></div>
-      <p>Na dole wpisz imię i nazwisko i naciśnij <b>Rezerwuję</b>. Poczekaj na komunikat „Rezerwacja potwierdzona!”. W grafiku pojawisz się jako <b>Jan K.</b></p>
+      <p>Na dole wpisz imię i nazwisko (kolejność dowolna) i naciśnij <b>Rezerwuję</b>. Po chwili pojawi się „Rezerwacja potwierdzona!” – dopiero wtedy termin jest zapisany. W grafiku pojawisz się jako <b>Jan K.</b></p>
       <h3>Nie można się wpisać</h3>
       <div class="g-row"><div class="g-tile g-off">✖ Minęło</div><div class="g-tile g-off">🔒 Zablokowane</div></div>
       <div class="g-warn"><b>Pomylony termin?</b> Nie usuniesz wpisu samodzielnie. Skontaktuj się z administratorem.</div>
@@ -755,7 +755,7 @@ table.schedule tbody td.slot-cell.selected,.hour-row.selected,table.schedule tbo
     </div>
     <div class="modal-actions" style="margin-top:4px;">
       <button class="btn-sec" id="testCheerBtn">🎉 Test cieszynki</button>
-      <span style="font-size:12px;color:var(--muted);align-self:center">Wersja 01.01-C</span>
+      <span style="font-size:12px;color:var(--muted);align-self:center">Wersja 01.01-D</span>
       <button class="btn-pri" id="closeGuideBtn">Rozumiem</button>
     </div>
   </div>
@@ -928,9 +928,9 @@ table.schedule tbody td.slot-cell.selected,.hour-row.selected,table.schedule tbo
         if (parts.length === 2) return formatImieNazwisko(parts[1] + ' ' + parts[0]);
         return formatImieNazwisko(rev);
       }
-      return '';
+      return sheetsUrl ? formatImieNazwisko(clean) : '';
     }
-    return sheetsUrl && allowedLoadedFromSheet ? '' : formatImieNazwisko(clean);
+    return formatImieNazwisko(clean);
   }
 
   var audioCtx = null, chimeWavUrl = null;
@@ -2239,16 +2239,19 @@ table.schedule tbody td.slot-cell.selected,.hour-row.selected,table.schedule tbo
     updateGhostSuggestion();
     bookBtnEl.classList.add('saved');
     setTimeout(function () { bookBtnEl.classList.remove('saved'); }, 550);
-    showToast(item);
+    if (document.activeElement && document.activeElement.blur) document.activeElement.blur();
     render();
 
-    if (!sheetsUrl) { inflightWrites = Math.max(0, inflightWrites - 1); updateBottomBar(); return; }
+    if (!sheetsUrl) { showToast(item); inflightWrites = Math.max(0, inflightWrites - 1); updateBottomBar(); return; }
 
     try {
       setSync('Zapisywanie (' + inflightWrites + ')...', 'err');
       var data = await api({ action: 'add', booking: item }, 1);
       if (data && data.ok) {
         item.pending = false;
+        // potwierdzenie dopiero po zapisie na serwerze, ze skróconym nazwiskiem
+        var saved = (data.bookings || []).filter(function (b) { return b.id === item.id; })[0];
+        showToast({ name: saved ? saved.name : 'Twoja rezerwacja', date: item.date, hour: item.hour, location: item.location });
         removeRetry(item.id);
         if (!isAdmin && Array.isArray(data.bookings)) setBookings(data.bookings);
         else if (isAdmin) syncFromSheets(true);
@@ -2269,7 +2272,7 @@ table.schedule tbody td.slot-cell.selected,.hour-row.selected,table.schedule tbo
     } catch (e) {
       enqueueRetry(item);
       setSync('Kolejka (' + retryQueue.length + ')', 'off');
-      showToast(item);
+      alert('Brak połączenia. Rezerwacja NIE jest jeszcze potwierdzona – wyśle się po odzyskaniu sieci. Sprawdź potem w grafiku.');
     } finally {
       inflightWrites = Math.max(0, inflightWrites - 1);
       render();
