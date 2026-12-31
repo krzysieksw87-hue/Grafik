@@ -557,9 +557,29 @@ table.schedule tbody tr:nth-child(even) td.time-col{background:#e3eefb !importan
 /* napis "Wolne" trochę większy */
 .slot-free,.slot-cell:not(.has-bookings) .slot-free{font-size:11.5px;font-weight:700}
 .hour-row:not(.past) .hr-free{font-size:13.5px;font-weight:700}
-/* imiona: kolor na przemian co godzinę */
-table.schedule tbody tr:nth-child(odd) .entry,.hour-row .entry{background:#dcf1e5 !important;border-color:#5f9e7b !important}
-table.schedule tbody tr:nth-child(even) .entry,.hour-row:nth-of-type(even) .entry{background:#fcecc4 !important;border-color:#b98a2e !important}
+/* zielone = wolne, czerwone = zajęte; odcień zmienia się co godzinę */
+table.schedule tbody tr:nth-child(odd) td.slot-cell:not(.slot-blocked):not(.past):not(.selected):not(.multi-selected){background:#e8f6ec !important}
+table.schedule tbody tr:nth-child(even) td.slot-cell:not(.slot-blocked):not(.past):not(.selected):not(.multi-selected){background:#cbe8d3 !important}
+.hour-row:not(.slot-blocked):not(.past):not(.selected):not(.multi-selected){background:#e8f6ec !important}
+.hour-row:nth-of-type(even):not(.slot-blocked):not(.past):not(.selected):not(.multi-selected){background:#cbe8d3 !important}
+table.schedule tbody tr:nth-child(odd) td.slot-cell.full:not(.slot-blocked):not(.past):not(.selected):not(.multi-selected){background:#fbe9e9 !important}
+table.schedule tbody tr:nth-child(even) td.slot-cell.full:not(.slot-blocked):not(.past):not(.selected):not(.multi-selected){background:#f3d1d1 !important}
+.hour-row.full:not(.slot-blocked):not(.past):not(.selected):not(.multi-selected){background:#fbe9e9 !important}
+.hour-row:nth-of-type(even).full:not(.slot-blocked):not(.past):not(.selected):not(.multi-selected){background:#f3d1d1 !important}
+table.schedule tbody tr:nth-child(odd) .entry,.hour-row .entry{background:#f9dada !important;border-color:#b85a56 !important;color:#3f0d0d !important}
+table.schedule tbody tr:nth-child(even) .entry,.hour-row:nth-of-type(even) .entry{background:#efbcbc !important;border-color:#96403d !important;color:#3f0d0d !important}
+table.schedule tbody td.past .entry,.hour-row.past .entry{background:#eceff3 !important;border-color:#7b8798 !important;color:#1f2937 !important}
+@media print{
+  .print-table tbody tr td.p-cell{background:#e8f6ec !important}
+  .print-table tbody tr:nth-child(even) td.p-cell{background:#cbe8d3 !important}
+  .print-table tbody tr td.p-cell.p-full{background:#fbe9e9 !important}
+  .print-table tbody tr:nth-child(even) td.p-cell.p-full{background:#f3d1d1 !important}
+  .print-table tbody tr td.p-cell.p-past{background:#dde2e9 !important}
+  .print-table tbody tr td.p-cell.p-blocked{background:repeating-linear-gradient(-45deg,#dde2e9,#dde2e9 5px,#d3d9e2 5px,#d3d9e2 10px) !important}
+  .print-table tbody tr .p-entry{background:#f9dada !important;border-color:#b85a56 !important;color:#3f0d0d}
+  .print-table tbody tr:nth-child(even) .p-entry{background:#efbcbc !important;border-color:#96403d !important}
+  .print-table tbody tr td.p-past .p-entry{background:#eceff3 !important;border-color:#7b8798 !important;color:#1f2937}
+}
 </style>
 </head>
 <body>
@@ -1237,6 +1257,7 @@ table.schedule tbody tr:nth-child(even) .entry,.hour-row:nth-of-type(even) .entr
         }
         render();
         setSync(retryQueue.length ? 'Oczekuje (' + retryQueue.length + ')' : 'Połączono', retryQueue.length ? 'err' : 'ok');
+        if (!isAdmin && !data.version) setSync('Stary kod w Apps Script!', 'err');
         if (retryQueue.length) flushRetryQueue();
       } else { setSync('Błąd arkusza', 'err'); }
     } catch (e) {
@@ -1400,11 +1421,11 @@ table.schedule tbody tr:nth-child(even) .entry,.hour-row:nth-of-type(even) .entr
       html += '<tr><td class="p-time">' + escHtml(h) + '</td>';
       days.forEach(function (d) {
         var list = getSlotBookings(d.iso, h), blocked = isSlotBlocked(d.iso, h), isFull = list.length >= MAX_PER_SLOT;
-        var tdCls = 'p-cell' + (d.iso === tIso ? ' p-today-col' : '') + (list.length ? ' p-has-bookings' : '') + (blocked ? ' p-blocked' : (isFull ? ' p-full' : ''));
+        var tdCls = 'p-cell' + (d.iso === tIso ? ' p-today-col' : '') + (list.length ? ' p-has-bookings' : '') + (blocked ? ' p-blocked' : (isPastSlot(d.iso, h) ? ' p-past' : (isFull ? ' p-full' : '')));
         html += '<td class="' + tdCls + '">';
         if (blocked && list.length === 0) html += '<div class="p-blocked-txt">Zablokowane</div>';
         else {
-          list.forEach(function (b) { html += '<div class="p-entry">' + escHtml(b.name) + '</div>'; });
+          list.forEach(function (b) { html += '<div class="p-entry">' + escHtml(shortName(b.name)) + '</div>'; });
           if (blocked) html += '<div class="p-blocked-txt">Zablokowane</div>';
         }
         html += '</td>';
@@ -1598,17 +1619,10 @@ table.schedule tbody tr:nth-child(even) .entry,.hour-row:nth-of-type(even) .entr
               ctx.beginPath(); ctx.moveTo(sx, y + rowH); ctx.lineTo(sx + rowH, y); ctx.stroke();
             }
             ctx.restore();
-          } else if (isFull) {
-            ctx.fillStyle = '#d8ece0';
-            ctx.fillRect(x, y, dayColW, rowH);
-          } else if (isToday) {
-            ctx.fillStyle = isEven ? '#e6f0fc' : '#f6faff';
-            ctx.fillRect(x, y, dayColW, rowH);
-            ctx.fillStyle = '#2d63a8';
-            ctx.fillRect(x, y, 4, rowH);
           } else {
-            ctx.fillStyle = isEven ? '#f3f7fc' : '#ffffff';
+            ctx.fillStyle = isPastSlot(d.iso, h) ? '#dde2e9' : (isFull ? (isEven ? '#f3d1d1' : '#fbe9e9') : (isEven ? '#cbe8d3' : '#e8f6ec'));
             ctx.fillRect(x, y, dayColW, rowH);
+            if (isToday) { ctx.fillStyle = '#2d63a8'; ctx.fillRect(x, y, 4, rowH); }
           }
 
           var cellPadX = 6, cellPadY = 5;
@@ -1627,12 +1641,13 @@ table.schedule tbody tr:nth-child(even) .entry,.hour-row:nth-of-type(even) .entr
               var ey = y + cellPadY + bIdx * (entryH + entryGap);
               if (ey + entryH > y + rowH - 2) return;
               var eg = ctx.createLinearGradient(x, ey, x, ey + entryH);
-              eg.addColorStop(0, '#e4f2e9');
-              eg.addColorStop(1, '#cfe6d8');
+              var entryBg = isPastSlot(d.iso, h) ? '#eceff3' : (isEven ? '#efbcbc' : '#f9dada');
+              eg.addColorStop(0, entryBg);
+              eg.addColorStop(1, entryBg);
               roundRectPath(ctx, x + cellPadX, ey, dayColW - cellPadX * 2, entryH, 6);
               ctx.fillStyle = eg;
               ctx.fill();
-              ctx.strokeStyle = '#8fc0a3';
+              ctx.strokeStyle = isPastSlot(d.iso, h) ? '#7b8798' : (isEven ? '#96403d' : '#b85a56');
               ctx.lineWidth = 1.5;
               ctx.stroke();
 
@@ -1642,9 +1657,9 @@ table.schedule tbody tr:nth-child(even) .entry,.hour-row:nth-of-type(even) .entr
               ctx.textAlign = 'left';
               ctx.textBaseline = 'middle';
               var innerW = dayColW - cellPadX * 2 - 14;
-              var lines = wrapCanvasLines(ctx, b.name, innerW, 2);
+              var lines = wrapCanvasLines(ctx, shortName(b.name), innerW, 2);
               if (lines.length === 1 || entryH < fontSize * 2.15) {
-                drawTruncatedText(ctx, b.name, x + cellPadX + 7, ey + entryH / 2 + 0.5, innerW);
+                drawTruncatedText(ctx, shortName(b.name), x + cellPadX + 7, ey + entryH / 2 + 0.5, innerW);
               } else {
                 var lineGap = fontSize * 1.15;
                 drawTruncatedText(ctx, lines[0], x + cellPadX + 7, ey + entryH / 2 - lineGap / 2 + 0.5, innerW);
@@ -1747,9 +1762,16 @@ table.schedule tbody tr:nth-child(even) .entry,.hour-row:nth-of-type(even) .entr
     if (isMobile()) setTimeout(function () { scrollSelectedIntoView(false); }, 80);
   }
 
+  // "Nazwisko Imię" -> "Imię N."
+  function shortName(n) {
+    var parts = cleanFullName(n).split(' ');
+    if (parts.length < 2 || /^.\.$/.test(parts[parts.length - 1])) return parts.join(' ');
+    return parts[parts.length - 1] + ' ' + parts[0].charAt(0).toLocaleUpperCase('pl-PL') + '.';
+  }
+
   function renderEntriesHtml(list) {
     return list.map(function (b) {
-      return '<div class="entry' + (b.pending ? ' pending' : '') + '"><span>' + escHtml(b.pending && !isAdmin ? 'Zapisywanie…' : b.name) + '</span>' +
+      return '<div class="entry' + (b.pending ? ' pending' : '') + '"><span>' + escHtml(b.pending ? 'Zapisywanie…' : shortName(b.name)) + '</span>' +
         (isAdmin ? '<button class="del-x" data-del-id="' + escHtml(b.id) + '" title="Usuń wpis" aria-label="Usuń">&times;</button>' : '') + '</div>';
     }).join('');
   }
@@ -1833,7 +1855,7 @@ table.schedule tbody tr:nth-child(even) .entry,.hour-row:nth-of-type(even) .entr
           rows.push('<div class="ov-row is-blocked"><span class="ov-hour">' + escHtml(h) + '</span><span class="ov-empty">Zablokowane</span></div>');
         } else if (list.length) {
           var extra = blocked ? ' <b>(zablok.)</b>' : (freeCount > 0 ? ' <span class="ov-free-txt">• wolne: ' + freeCount + '</span>' : '');
-          rows.push('<div class="ov-row has-bookings"><span class="ov-hour">' + escHtml(h) + '</span><span class="ov-names">' + escHtml(list.map(function (b) { return b.name; }).join(', ')) + extra + '</span></div>');
+          rows.push('<div class="ov-row has-bookings"><span class="ov-hour">' + escHtml(h) + '</span><span class="ov-names">' + escHtml(list.map(function (b) { return shortName(b.name); }).join(', ')) + extra + '</span></div>');
         } else {
           rows.push('<div class="ov-row is-free"><span class="ov-hour">' + escHtml(h) + '</span><span class="ov-free-txt">Wolne (' + MAX_PER_SLOT + ')</span></div>');
         }
