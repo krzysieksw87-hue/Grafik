@@ -670,6 +670,7 @@ table.schedule tbody td.slot-cell.selected,.hour-row.selected,table.schedule tbo
         <input type="text" id="nameInput" class="name-input" placeholder="Imię i nazwisko (np. Jan Kowalski)" autocomplete="off" autocorrect="off" spellcheck="false" maxlength="60" />
       </div>
       <button class="clear-sel-btn" id="clearSelBtn" style="display:none;">Odznacz</button>
+      <button class="clear-sel-btn" id="multiBtn" style="display:none;">Zaznacz wiele</button>
       <button class="block-toggle-btn" id="blockToggleBtn" style="display:none;">Zablokuj termin</button>
       <button class="book-btn" id="bookBtn">Rezerwuję</button>
     </div>
@@ -709,13 +710,14 @@ table.schedule tbody td.slot-cell.selected,.hour-row.selected,table.schedule tbo
       <h3 class="g-admin">Dla administratora</h3>
       <ul>
         <li><b>Wejście:</b> ikona ⚙ i PIN.</li>
-        <li><b>Usuwanie wpisu:</b> <b>×</b> przy nazwisku.</li>
-        <li><b>Blokada:</b> zaznacz termin (na komputerze kilka z <b>Ctrl</b>), potem „Zablokuj termin” lub „Odblokuj”.</li>
+        <li><b>Usuwanie wpisu:</b> <b>×</b> przy nazwisku. Wpis znika od razu; jeśli zapis się nie uda, wróci z komunikatem.</li>
+        <li><b>Blokada jednego terminu:</b> zamknij panel, dotknij kafelka i na dole wybierz „Zablokuj termin” lub „Odblokuj termin”.</li>
+        <li><b>Blokada wielu terminów:</b> naciśnij „Zaznacz wiele”, dotknij kafelki, potem „Zablokuj zaznaczone”. Na komputerze działa też <b>Ctrl + klik</b>.</li>
         <li><b>Plakaty:</b> w panelu wybierz plakat przy dacie albo użyj „Jeden plakat na kilka dat”.</li>
       </ul>
     </div>
     <div style="border-top:1px solid var(--border);padding-top:10px;font-size:12.5px;color:var(--muted);line-height:1.45;">
-      <b>Informacja RODO:</b> Dane (imię, nazwisko, termin i miejsce) przetwarzane są wyłącznie w celu organizacji grafiku dla grupy. Nazwiska są maskowane (np. <i>Jan K.</i>) dla wszystkich; pełne widzi tylko administrator po podaniu PIN-u. Stare rezerwacje są automatycznie usuwane po 90 dniach. W sprawach dostępu lub usunięcia danych skontaktuj się z administratorem grafiku.
+      <b>Informacja RODO:</b> <b>Nie udostępniaj nikomu linku do aplikacji.</b> Dane (imię, nazwisko, termin i miejsce) przetwarzane są wyłącznie w celu organizacji grafiku dla grupy. Nazwiska są maskowane (np. <i>Jan K.</i>) dla wszystkich; pełne widzi tylko administrator po podaniu PIN-u. Stare rezerwacje są automatycznie usuwane po 90 dniach. W sprawach dostępu lub usunięcia danych skontaktuj się z administratorem grafiku.
     </div>
     <div class="modal-actions" style="margin-top:4px;">
       <button class="btn-pri" id="closeGuideBtn">Rozumiem</button>
@@ -1143,9 +1145,10 @@ table.schedule tbody td.slot-cell.selected,.hour-row.selected,table.schedule tbo
     return !!(adminOpen || guideOpen || hasDraft || inputFocused || inflightWrites > 0 || blockBusy);
   }
 
+  var deletedIds = {};
   function setBookings(list) {
     if (!Array.isArray(list)) return;
-    var serverItems = list.map(normalizeBookingItem).filter(Boolean);
+    var serverItems = list.map(normalizeBookingItem).filter(function (b) { return b && !deletedIds[b.id]; });
     var localPending = bookings.filter(function (b) {
       return b.pending && !serverItems.some(function (s) { return s.id === b.id; });
     });
@@ -1230,7 +1233,13 @@ table.schedule tbody td.slot-cell.selected,.hour-row.selected,table.schedule tbo
       setTimeout(function () {
         var group = batchQueue.splice(0);
         apiSend({ action: 'batch', pin: group[0].payload.pin, ops: group.map(function (g) { return g.payload; }) }, retries)
-          .then(function (data) { group.forEach(function (g) { g.resolve(data); }); },
+          .then(function (data) {
+            if (data && data.error === 'Nieznana akcja.') {
+              group.reduce(function (chain, g) {
+                return chain.then(function () { return apiSend(g.payload, retries).then(g.resolve, g.reject); });
+              }, Promise.resolve());
+            } else group.forEach(function (g) { g.resolve(data); });
+          },
                 function (err) { group.forEach(function (g) { g.reject(err); }); });
       }, 40);
     });
@@ -1449,7 +1458,13 @@ table.schedule tbody td.slot-cell.selected,.hour-row.selected,table.schedule tbo
   }
 
   async function deleteBooking(id) {
-    var backup = bookings.slice();
+    if (deletedIds[id]) return;
+    var removed = bookings.filter(function (b) { return b.id === id; });
+    function restore() {
+      delete deletedIds[id];
+      if (!bookings.some(function (b) { return b.id === id; })) bookings = bookings.concat(removed);
+    }
+    deletedIds[id] = true;
     bookings = bookings.filter(function (b) { return b.id !== id; });
     saveLocalBookings();
     render();
@@ -1462,14 +1477,14 @@ table.schedule tbody td.slot-cell.selected,.hour-row.selected,table.schedule tbo
         render();
         setSync('Połączono', 'ok');
       } else {
-        bookings = backup; saveLocalBookings();
+        restore(); saveLocalBookings();
         if (data && data.error === 'unauthorized') { isAdmin = false; adminPin = ''; }
         render();
         setSync('Błąd usuwania', 'err');
         alert('Nie usunięto: ' + ((data && data.error) || 'błąd serwera'));
       }
     } catch (e) {
-      bookings = backup; saveLocalBookings(); render();
+      restore(); saveLocalBookings(); render();
       setSync('Brak połączenia', 'off');
       alert('Brak połączenia – wpis NIE został usunięty.');
     }
@@ -2081,7 +2096,10 @@ table.schedule tbody td.slot-cell.selected,.hour-row.selected,table.schedule tbo
     if (!selList.length || !selectedSlot) {
       selectedInfoEl.innerHTML = '<span class="muted">Wybierz godzinę i wpisz imię i nazwisko</span>' + badgeHtml;
       bookBtnEl.disabled = true;
-      blockToggleBtnEl.style.display = 'none';
+      blockToggleBtnEl.style.display = isAdmin ? 'inline-block' : 'none';
+      blockToggleBtnEl.disabled = true;
+      blockToggleBtnEl.textContent = 'Zablokuj / odblokuj';
+      blockToggleBtnEl.classList.remove('is-blocked');
       clearSelBtnEl.style.display = 'none';
     } else if (selList.length > 1) {
       var allBlocked = selList.every(function (s) { return isSlotBlocked(s.iso, s.hour); });
@@ -2115,7 +2133,17 @@ table.schedule tbody td.slot-cell.selected,.hour-row.selected,table.schedule tbo
     applySyncBadge($('syncBadge'), syncState, syncLed);
   }
 
+  var multiMode = false;
+  function updateMultiBtn() {
+    var btn = $('multiBtn');
+    if (!isAdmin) multiMode = false;
+    btn.style.display = isAdmin ? 'inline-block' : 'none';
+    btn.textContent = multiMode ? '✓ Zaznaczanie wielu' : 'Zaznacz wiele';
+  }
+  $('multiBtn').addEventListener('click', function () { multiMode = !multiMode; updateMultiBtn(); });
+
   function render() {
+    updateMultiBtn();
     var scrollTopKeep = mainEl.scrollTop, scrollLeftKeep = mainEl.scrollLeft;
     var days = getWeekDays();
     weekLabelEl.textContent = days[0].short + ' – ' + days[5].short;
@@ -2237,7 +2265,7 @@ table.schedule tbody td.slot-cell.selected,.hour-row.selected,table.schedule tbo
     if (chip) { dayIdx = parseInt(chip.getAttribute('data-day-idx'), 10); render(); return; }
     var cell = e.target.closest('[data-iso][data-hour]');
     if (cell) {
-      var additive = !!(e.ctrlKey || e.metaKey);
+      var additive = !!(e.ctrlKey || e.metaKey) || (isAdmin && multiMode);
       selectSlot(cell.getAttribute('data-iso'), cell.getAttribute('data-hour'), cell.getAttribute('data-loc'), additive);
     }
   });
