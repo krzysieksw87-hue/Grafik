@@ -655,21 +655,21 @@ table.schedule tbody td.slot-cell.selected,.hour-row.selected,table.schedule tbo
   #adminPanel .modal-actions{flex-direction:column;gap:8px}
   .input-row .clear-sel-btn,.input-row .block-toggle-btn{flex:1 1 30%;white-space:normal;min-height:42px;font-size:13px;padding:0 8px}
 }
-/* glamour: tylko dni i godziny */
+/* paleta A: morska zieleń i ciepła biel, tylko dni i godziny */
 @media screen{
-html body table.schedule thead th{background:linear-gradient(160deg,#4a2f55 0%,#2a1f3d 55%,#1b1730 100%) !important;color:#fbeee6 !important;border:1px solid #d9b6a8 !important;border-bottom:3px solid #d9a5a0 !important;border-radius:14px 14px 10px 10px;box-shadow:inset 0 1px 0 rgba(255,255,255,.28),0 5px 12px rgba(42,31,61,.28) !important;font-family:Georgia,"Times New Roman",serif;letter-spacing:.4px}
-html body table.schedule thead th strong,html body table.schedule thead th div:not(.poster){color:#fbeee6 !important}
-html body table.schedule tbody td.time-col,html body .hour-row .hr-time{background:linear-gradient(160deg,#4a2f55 0%,#2a1f3d 55%,#1b1730 100%) !important;color:#fbeee6 !important;font-family:Georgia,"Times New Roman",serif;letter-spacing:1px;border:1px solid #d9b6a8 !important}
-html body .day-title{background:linear-gradient(160deg,#4a2f55 0%,#2a1f3d 55%,#1b1730 100%);color:#fbeee6;border:1px solid #d9b6a8;border-radius:14px;padding:8px 12px;font-family:Georgia,"Times New Roman",serif}
-html body .day-title strong{color:#fbeee6 !important}
-html body [data-day-idx]{font-family:Georgia,"Times New Roman",serif;border:1px solid #d9b6a8 !important}
+html body table.schedule thead th{background:linear-gradient(180deg,#fffdf9,#faf7f2) !important;color:#12363a !important;border:1px solid #e2dacd !important;border-top:5px solid #0f6b70 !important;border-radius:14px;box-shadow:0 4px 12px rgba(15,75,80,.16) !important;font-family:system-ui,-apple-system,"Segoe UI",sans-serif}
+html body table.schedule thead th strong,html body table.schedule thead th div:not(.poster){color:#12363a !important}
+html body table.schedule tbody td.time-col,html body .hour-row .hr-time{background:linear-gradient(160deg,#148186,#0f6b70) !important;color:#fff !important;border:0 !important;font-family:system-ui,-apple-system,"Segoe UI",sans-serif;box-shadow:0 3px 0 #0a4b4f,0 0 0 5px #eef0f4 !important}
+html body .hour-row .hr-time{box-shadow:0 3px 0 #0a4b4f !important}
+html body .day-title{background:linear-gradient(180deg,#fffdf9,#faf7f2);color:#12363a;border:1px solid #e2dacd;border-top:5px solid #0f6b70;border-radius:14px;padding:8px 12px}
+html body .day-title strong{color:#12363a !important}
+html body [data-day-idx]{border:1px solid #0f6b70 !important}
 }
 @media print{
-  html body .print-sheet .print-table th{background:linear-gradient(160deg,#4a2f55 0%,#2a1f3d 55%,#1b1730 100%) !important;color:#fbeee6 !important;border:1.5px solid #d9b6a8 !important;border-bottom:3px solid #d9a5a0 !important;font-family:Georgia,"Times New Roman",serif}
-  html body .print-sheet .print-table th div:not(.p-poster){color:#fbeee6 !important}
-  html body .print-sheet .print-table th .p-poster{background:#fff;color:#2a1f3d !important;border-radius:2mm;padding:0 1mm}
-  html body .print-sheet .print-table tbody tr td:not(.p-cell){background:linear-gradient(160deg,#4a2f55 0%,#2a1f3d 55%,#1b1730 100%) !important;color:#fbeee6 !important;font-family:Georgia,"Times New Roman",serif;border:1.5px solid #d9b6a8 !important}
-  html body .print-sheet .print-banner{background:linear-gradient(160deg,#4a2f55 0%,#2a1f3d 55%,#1b1730 100%) !important;color:#fbeee6 !important;font-family:Georgia,"Times New Roman",serif}
+  html body .print-sheet .print-table th{background:#faf7f2 !important;color:#12363a !important;border:1.5px solid #cfc5b4 !important;border-top:4px solid #0f6b70 !important}
+  html body .print-sheet .print-table th div{color:#12363a !important}
+  html body .print-sheet .print-table tbody tr td:not(.p-cell){background:#0f6b70 !important;color:#fff !important;border:1.5px solid #0a4b4f !important}
+  html body .print-sheet .print-banner{background:#0f6b70 !important;color:#fff !important}
 }
 </style>
 </head>
@@ -771,7 +771,7 @@ html body [data-day-idx]{font-family:Georgia,"Times New Roman",serif;border:1px 
     </div>
     <div class="modal-actions" style="margin-top:4px;">
       <button class="btn-sec" id="testCheerBtn">🎉 Test cieszynki</button>
-      <span style="font-size:12px;color:var(--muted);align-self:center">Wersja 01.01-E</span>
+      <span style="font-size:12px;color:var(--muted);align-self:center">Wersja 01.01-G</span>
       <button class="btn-pri" id="closeGuideBtn">Rozumiem</button>
     </div>
   </div>
