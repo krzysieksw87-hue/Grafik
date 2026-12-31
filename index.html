@@ -581,6 +581,9 @@ table.schedule tbody td.slot-cell.selected,.hour-row.selected,table.schedule tbo
   .print-sheet .print-table td.p-cell,.print-sheet .print-table tbody tr td.p-cell.p-past,.print-sheet .print-table tbody tr td.p-cell.p-today-col{background:#fff !important;height:auto !important;box-shadow:none !important}
   .print-sheet .print-table .p-entry,.print-sheet .p-line{box-sizing:border-box;height:var(--ph);margin:0 0 .5mm !important;display:flex;align-items:center;overflow:hidden;border-radius:1.5mm}
   .print-sheet .p-line{border:1px dashed #6b7280}
+  html .print-sheet .print-table tbody tr td.p-cell{background:#fff !important;height:calc(var(--ph) * 2 + 3.5mm) !important;vertical-align:top}
+  html .print-sheet .print-table tbody tr td.p-cell .p-entry{border:1.5px solid #26344f !important;margin:0 0 1mm !important}
+  html .print-sheet .print-table tbody tr td.p-cell .p-line{margin:0 0 1mm !important}
   .p-poster{font-size:9.5px;font-weight:800;margin-top:1px}
 }
 </style>
@@ -668,6 +671,11 @@ table.schedule tbody td.slot-cell.selected,.hour-row.selected,table.schedule tbo
       </div>
     </div>
     <div id="adminPanel" style="display:none;flex-direction:column;gap:12px;">
+      <div class="hidden-hours-box">
+        <div class="hidden-hours-title">Plakaty w wyświetlanym tygodniu</div>
+        <div id="adminPosters"></div>
+        <div id="bulkPosters" style="margin-top:12px"></div>
+      </div>
       <div class="hidden-hours-box">
         <div class="hidden-hours-title">Ukryte godziny (do odwołania — kliknij, aby ukryć/przywrócić)</div>
         <div class="hidden-hours-grid" id="adminHiddenHoursGrid"></div>
@@ -1796,6 +1804,66 @@ table.schedule tbody td.slot-cell.selected,.hour-row.selected,table.schedule tbo
       else setSync('Nie zapisano plakatu', 'err');
     } catch (e) { setSync('Nie zapisano plakatu', 'err'); }
     render();
+    renderAdminPosters();
+  });
+
+  function renderAdminPosters() {
+    var box = $('adminPosters');
+    if (!box) return;
+    if (!posterList.length) { box.textContent = 'Brak listy plakatów. Sprawdź zakładkę „Plakaty” i wdrożenie Kod.gs 17.0.'; return; }
+    box.innerHTML = getWeekDays().map(function (d) {
+      return '<label style="display:flex;justify-content:space-between;align-items:center;gap:8px;margin-top:6px;font-size:13px;font-weight:700"><span>' +
+        escHtml(d.name + ' ' + d.iso.split('-').reverse().join('.') + ' · ' + d.location) + '</span>' + posterHtml(d.iso) + '</label>';
+    }).join('');
+  }
+
+  function renderBulkPosters() {
+    var box = $('bulkPosters');
+    if (!box) return;
+    if (!posterList.length) { box.innerHTML = ''; return; }
+    var start = getWeekDays()[0].dateObj, rows = '';
+    for (var w = 0; w < 6; w++) {
+      for (var i = 0; i < 6; i++) {
+        var d = new Date(start.getFullYear(), start.getMonth(), start.getDate() + w * 7 + i);
+        var iso = formatIso(d);
+        rows += '<label style="display:block;font-size:13px;padding:3px 0"><input type="checkbox" value="' + iso + '" data-loc="' + escHtml(DAY_LOCS[i]) + '"> ' +
+          escHtml(DAY_NAMES[i] + ' ' + iso.split('-').reverse().join('.') + ' · ' + DAY_LOCS[i]) + '</label>';
+      }
+    }
+    var btn = 'type="button" class="admin-hour-chip" data-bulk=';
+    box.innerHTML = '<div class="hidden-hours-title">Jeden plakat na kilka dat</div>' +
+      '<select class="poster" id="bulkPosterName" style="margin:6px 0"><option value="">– usuń plakat –</option>' +
+      posterList.map(function (n) { return '<option value="' + escHtml(n) + '">' + escHtml(n) + '</option>'; }).join('') + '</select>' +
+      '<div><button ' + btn + '"Cmentarz">Wszystkie Cmentarz</button> <button ' + btn + '"Netto">Wszystkie Netto</button> <button ' + btn + '"">Odznacz</button></div>' +
+      '<div style="max-height:180px;overflow:auto;margin:6px 0">' + rows + '</div>' +
+      '<button type="button" class="btn-pri" data-bulk-save>Ustaw dla zaznaczonych</button> <span id="bulkStatus" style="font-size:12px"></span>';
+  }
+  document.addEventListener('click', async function (ev) {
+    var t = ev.target;
+    if (!t.closest || !t.closest('#bulkPosters')) return;
+    var boxes = Array.prototype.slice.call($('bulkPosters').querySelectorAll('input[type=checkbox]'));
+    if (t.hasAttribute('data-bulk')) {
+      var loc = t.getAttribute('data-bulk');
+      boxes.forEach(function (c) { c.checked = !!loc && c.getAttribute('data-loc') === loc; });
+      return;
+    }
+    if (!t.hasAttribute('data-bulk-save')) return;
+    var picked = boxes.filter(function (c) { return c.checked; });
+    var status = $('bulkStatus'), name = $('bulkPosterName').value, done = 0;
+    if (!picked.length) { status.textContent = 'Zaznacz daty.'; return; }
+    t.disabled = true;
+    for (var i = 0; i < picked.length; i++) {
+      status.textContent = 'Zapisuję ' + (i + 1) + ' z ' + picked.length + '…';
+      try {
+        var res = await api({ action: 'setPoster', pin: adminPin, date: picked[i].value, poster: name }, 1);
+        if (!res || !res.ok) break;
+        applyPosters(res); done++; picked[i].checked = false;
+      } catch (e) { break; }
+    }
+    t.disabled = false;
+    status.textContent = done === picked.length ? 'Zapisano: ' + done : 'Zapisano ' + done + ' z ' + picked.length + '. Spróbuj ponownie.';
+    render();
+    renderAdminPosters();
   });
 
   function renderEntriesHtml(list) {
@@ -2157,7 +2225,7 @@ table.schedule tbody td.slot-cell.selected,.hour-row.selected,table.schedule tbo
     $('accessKeyInput').value = accessKey;
     $('pinStep').style.display = isAdmin ? 'none' : 'block';
     $('adminPanel').style.display = isAdmin ? 'flex' : 'none';
-    if (isAdmin) renderAdminHiddenHours();
+    if (isAdmin) { renderAdminHiddenHours(); renderAdminPosters(); renderBulkPosters(); }
     else $('pinInput').focus();
   }
   function closeAdmin() {
