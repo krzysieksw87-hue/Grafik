@@ -536,24 +536,30 @@ body.kb-open .modal-backdrop{bottom:auto;height:var(--app-h);transform:translate
 }
 
 /* === Czytelność kafelków === */
-table.schedule tbody tr:nth-child(odd) td.slot-cell:not(.slot-blocked):not(.past):not(.selected):not(.multi-selected){background:#ffffff !important}
-table.schedule tbody tr:nth-child(even) td.slot-cell:not(.slot-blocked):not(.past):not(.selected):not(.multi-selected){background:#cfe0f7 !important}
+table.schedule tbody tr:nth-child(odd) td.slot-cell:not(.slot-blocked):not(.past):not(.selected):not(.multi-selected),
 table.schedule tbody tr:nth-child(odd) td.time-col{background:#ffffff !important}
-table.schedule tbody tr:nth-child(even) td.time-col{background:#cfe0f7 !important}
+table.schedule tbody tr:nth-child(even) td.slot-cell:not(.slot-blocked):not(.past):not(.selected):not(.multi-selected),
+table.schedule tbody tr:nth-child(even) td.time-col{background:#e3eefb !important}
 .hour-row:not(.slot-blocked):not(.past):not(.selected):not(.multi-selected){background:#ffffff !important}
-.hour-row:nth-of-type(even):not(.slot-blocked):not(.past):not(.selected):not(.multi-selected){background:#cfe0f7 !important}
-.slot-cell{height:94px}
-.hour-row{height:94px}
-.entry,.hr-body .entry{background:#fff !important;border:1.5px solid #15803d !important;border-left-width:6px !important;color:#06210f !important;font-weight:800;font-size:clamp(12.5px,1.25vw,15px)}
-.hr-body .entry{font-size:16px}
-.slot-cell.past,.hour-row.past{background:repeating-linear-gradient(45deg,#b9c2ce,#b9c2ce 8px,#c8d0da 8px,#c8d0da 16px) !important;cursor:not-allowed}
-.slot-cell.slot-blocked,.hour-row.slot-blocked{background:repeating-linear-gradient(-45deg,#f6b4b4,#f6b4b4 8px,#fbd5d5 8px,#fbd5d5 16px) !important;cursor:not-allowed}
-.slot-cell.past .entry,.hour-row.past .entry{opacity:1;background:#eef1f5 !important;border-color:#526075 !important;color:#1e293b !important}
-.slot-cell.slot-blocked .entry,.hour-row.slot-blocked .entry{opacity:1;border-color:#991b1b !important}
-.slot-blocked-label,.slot-past-label,.past .hr-free{margin:auto 0;flex-shrink:0;font-size:12px;font-weight:800;text-transform:uppercase;text-align:center;color:#fff;border:0;border-radius:6px;padding:3px 4px}
-.slot-blocked-label{background:#991b1b}
-.slot-past-label,.past .hr-free{background:#475569;color:#fff}
-.slot-cell.past.admin-view,.hour-row.past.admin-view,.slot-cell.slot-blocked.admin-view,.hour-row.slot-blocked.admin-view{cursor:pointer}
+.hour-row:nth-of-type(even):not(.slot-blocked):not(.past):not(.selected):not(.multi-selected){background:#e3eefb !important}
+.entry,.hr-body .entry{color:#0b1f14;font-weight:700;font-size:clamp(12px,1.2vw,14px)}
+.hr-body .entry{font-size:15px}
+.slot-cell.past,.hour-row.past{background:#dfe3e8 !important}
+.slot-cell.slot-blocked,.hour-row.slot-blocked{background:repeating-linear-gradient(-45deg,#e6e9ee,#e6e9ee 7px,#d5dae2 7px,#d5dae2 14px) !important}
+.slot-cell.past .entry,.hour-row.past .entry{opacity:1;color:#1f2937}
+.slot-blocked-label,.slot-past-label,.past .hr-free{margin:auto 0;flex-shrink:0;font-size:11.5px;font-weight:800;text-transform:uppercase;text-align:center;color:#334155;background:#fff;border:1px solid #94a3b8;border-radius:6px;padding:2px 4px}
+/* minęło i zablokowane: zagłębione, wycieniowane */
+.slot-cell.past,.hour-row.past{background:#dde2e9 !important;box-shadow:inset 0 4px 9px rgba(15,32,53,.24),inset 0 -1px 0 #fff !important}
+.slot-cell.slot-blocked,.hour-row.slot-blocked{background:repeating-linear-gradient(-45deg,#dde2e9,#dde2e9 7px,#d3d9e2 7px,#d3d9e2 14px) !important;box-shadow:inset 0 4px 9px rgba(15,32,53,.28),inset 0 -1px 0 #fff !important}
+.slot-past-label,.past .hr-free{background:transparent;border:0;color:#475569}
+.slot-blocked-label{background:rgba(255,255,255,.75)}
+.past .entry,.slot-blocked .entry{box-shadow:none !important}
+/* napis "Wolne" trochę większy */
+.slot-free,.slot-cell:not(.has-bookings) .slot-free{font-size:11.5px;font-weight:700}
+.hour-row:not(.past) .hr-free{font-size:13.5px;font-weight:700}
+/* imiona: kolor na przemian co godzinę */
+table.schedule tbody tr:nth-child(odd) .entry,.hour-row .entry{background:#dcf1e5 !important;border-color:#5f9e7b !important}
+table.schedule tbody tr:nth-child(even) .entry,.hour-row:nth-of-type(even) .entry{background:#fcecc4 !important;border-color:#b98a2e !important}
 </style>
 </head>
 <body>
