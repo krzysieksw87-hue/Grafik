@@ -559,6 +559,26 @@ table.schedule tbody td.past .entry,table.schedule tbody td.slot-blocked .entry,
 table.schedule tbody td.slot-cell.selected,.hour-row.selected,table.schedule tbody td.slot-cell.multi-selected,.hour-row.multi-selected{background:linear-gradient(180deg,#d9e9ff,#b5d2fb) !important;box-shadow:0 0 0 3px #1d4ed8,0 7px 16px rgba(29,78,216,.35) !important}
 @media (hover:hover){table.schedule tbody td.slot-cell:hover:not(.past):not(.full):not(.slot-blocked){transform:translateY(-2px);filter:brightness(1.04)}}
 }
+@media screen{
+/* glamour: pastele, złoto, dwa równe pola */
+table.schedule{background:#f7f3ee}
+table.schedule tbody td.time-col{background:linear-gradient(180deg,#3a3552,#27233b) !important;color:#f3ddae !important;font-family:Georgia,serif;box-shadow:0 4px 0 #17142a,0 0 0 7px #f7f3ee !important}
+.hour-row .hr-time{background:linear-gradient(180deg,#3a3552,#27233b);color:#f3ddae !important;font-family:Georgia,serif;box-shadow:0 3px 0 #17142a}
+table.schedule tbody td.slot-cell,.hour-row{--top:#fffefb;--bot:#fbf7f0;--edge:#dccdae;--free:#f1f7f2;--taken:#f8eaec}
+table.schedule tbody tr:nth-child(even) td.slot-cell,.hour-row:nth-of-type(even){--top:#f6efe2;--bot:#eee4d1;--edge:#c6b188;--free:#dfede3;--taken:#eed7dc}
+table.schedule tbody td.slot-cell.full,.hour-row.full{--top:#fffefb;--bot:#fbf7f0;--edge:#dccdae}
+table.schedule tbody tr:nth-child(even) td.slot-cell.full,.hour-row.full:nth-of-type(even){--top:#f6efe2;--bot:#eee4d1;--edge:#c6b188}
+.slot-cell{height:100px}
+.hour-row{height:104px}
+.slot-inner,.hr-body{gap:6px}
+table.schedule tbody .slot-inner .entry,.hour-row .hr-body .entry,table.schedule tbody .slot-inner .slot-free,.hour-row:not(.past) .hr-body .hr-free{flex:1 1 0;min-height:0;margin:0;display:flex;align-items:center;justify-content:center;border-radius:11px !important;text-align:center}
+table.schedule tbody .slot-inner .entry,.hour-row .hr-body .entry{background:var(--taken) !important;border:1px solid #dcb9bf !important;box-shadow:0 2px 0 #cfa4ab,inset 0 1px 0 #fff !important;color:#4b2230 !important;font-weight:700}
+table.schedule tbody .slot-inner .slot-free,.hour-row:not(.past) .hr-body .hr-free{background:var(--free);border:1px dashed #9dbba6 !important;color:#3f6b50;font-size:11.5px;font-weight:700;letter-spacing:.8px;text-transform:uppercase}
+table.schedule tbody td.past .entry,table.schedule tbody td.slot-blocked .entry,.hour-row.past .entry,.hour-row.slot-blocked .entry{background:#f1efec !important;border-color:#cfcac2 !important;color:#55505a !important;box-shadow:none !important}
+table.schedule tbody td.slot-cell.past,.hour-row.past{background:#e4e0da !important}
+table.schedule tbody td.slot-cell.slot-blocked,.hour-row.slot-blocked{background:repeating-linear-gradient(-45deg,#e4e0da,#e4e0da 7px,#dad5ce 7px,#dad5ce 14px) !important}
+table.schedule tbody td.slot-cell.selected,.hour-row.selected,table.schedule tbody td.slot-cell.multi-selected,.hour-row.multi-selected{box-shadow:0 0 0 3px #b8904a,0 8px 18px rgba(140,105,45,.35) !important;background:#fbf0d6 !important}
+}
 @media print{
   .print-table tbody tr td.p-cell{background:#e8f6ec !important}
   .print-table tbody tr:nth-child(even) td.p-cell{background:#cbe8d3 !important}
@@ -1793,7 +1813,7 @@ table.schedule tbody td.slot-cell.selected,.hour-row.selected,table.schedule tbo
         html += '<td class="' + classes.join(' ') + '" data-iso="' + d.iso + '" data-hour="' + h + '" data-loc="' + escHtml(d.location) + '"><div class="slot-inner">' + renderEntriesHtml(list);
         if (blocked) html += '<div class="slot-blocked-label">🔒 Zablokowane</div>';
         else if (past) { if (!list.length) html += '<div class="slot-past-label">✖ Minęło</div>'; }
-        else if (!full) html += '<div class="slot-free">Wolne: ' + (MAX_PER_SLOT - list.length) + '</div>';
+        else if (!full) html += new Array(MAX_PER_SLOT - list.length + 1).join('<div class="slot-free">Wolne</div>');
         html += '</div></td>';
       });
       html += '</tr>';
@@ -1827,7 +1847,7 @@ table.schedule tbody td.slot-cell.selected,.hour-row.selected,table.schedule tbo
         '</div><div class="hr-body">' + renderEntriesHtml(list);
       if (blocked) html += '<div class="slot-blocked-label">🔒 Zablokowane</div>';
       else if (past) { if (!list.length) html += '<div class="hr-free">✖ Minęło</div>'; }
-      else if (!full) html += '<div class="hr-free">Wolne miejsca: ' + (MAX_PER_SLOT - list.length) + '</div>';
+      else if (!full) html += new Array(MAX_PER_SLOT - list.length + 1).join('<div class="hr-free">Wolne</div>');
       html += '</div></div>';
     });
     mainEl.innerHTML = html;
