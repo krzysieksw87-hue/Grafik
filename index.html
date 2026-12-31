@@ -625,6 +625,7 @@ table.schedule tbody td.slot-cell.selected,.hour-row.selected,table.schedule tbo
 @keyframes hop{0%,100%{transform:translateY(0)}50%{transform:translateY(-8px) rotate(5deg)}}
 @keyframes conf{0%{transform:scale(.4);opacity:0}40%{opacity:1}100%{transform:scale(1.08);opacity:.85}}
 @media (prefers-reduced-motion:reduce){.book-toast-fun *{animation:none !important}}
+@media print{.confetti-layer{display:none !important}}
 </style>
 </head>
 <body>
@@ -1474,12 +1475,32 @@ table.schedule tbody td.slot-cell.selected,.hour-row.selected,table.schedule tbo
     bookToastEl.classList.remove('show');
     if (toastTimer) { clearTimeout(toastTimer); toastTimer = null; }
   }
+  function throwConfetti() {
+    if (!document.body.animate) return;
+    var layer = document.createElement('div');
+    layer.className = 'confetti-layer';
+    layer.style.cssText = 'position:fixed;inset:0;overflow:hidden;pointer-events:none;z-index:2147483647';
+    var colors = ['#e8737d', '#4f86d9', '#e9a23b', '#55a878', '#9a6fc4', '#ffd54a'];
+    for (var i = 0; i < 90; i++) {
+      var bit = document.createElement('i');
+      bit.style.cssText = 'position:absolute;top:-16px;width:9px;height:14px;border-radius:2px;left:' + (Math.random() * 100) + '%;background:' + colors[i % colors.length];
+      layer.appendChild(bit);
+      bit.animate([
+        { transform: 'translate(0,0) rotate(0deg)' },
+        { transform: 'translate(' + (Math.random() * 160 - 80) + 'px,' + (window.innerHeight + 40) + 'px) rotate(' + (Math.random() * 900 - 450) + 'deg)' }
+      ], { duration: 1800 + Math.random() * 1400, delay: Math.random() * 500, easing: 'cubic-bezier(.25,.6,.6,1)', fill: 'both' });
+    }
+    document.body.appendChild(layer);
+    setTimeout(function () { layer.remove(); }, 4000);
+  }
+
   function showToast(item) {
     if (!bookToastEl) return;
     var locText = item.location ? ' • ' + item.location : '';
     bookToastSubEl.textContent = item.name + ' — ' + item.date + ', godz. ' + item.hour + locText;
     bookToastEl.classList.add('show');
     playBookingSound();
+    throwConfetti();
     if (toastTimer) clearTimeout(toastTimer);
     toastTimer = setTimeout(hideToast, TOAST_DURATION_MS);
   }
