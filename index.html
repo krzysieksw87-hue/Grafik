@@ -572,6 +572,17 @@ table.schedule tbody td.slot-cell.selected,.hour-row.selected,table.schedule tbo
   .print-table tbody tr:nth-child(even) .p-entry{background:#e6c1c5 !important;border-color:#96403d !important}
   .print-table tbody tr td.p-past .p-entry{background:#eceff3 !important;border-color:#7b8798 !important;color:#1f2937}
 }
+.poster,.poster-sel{display:block;margin:4px auto 0;max-width:100%;font-size:12px;font-weight:700;color:#35405a;background:#fff;border:1px solid #b9c1d1;border-radius:8px;padding:2px 8px}
+@media print{
+  html,body{background:#fff !important}
+  .print-head,.print-foot{display:none !important}
+  .print-sheet .print-table{border-collapse:collapse !important;border-radius:0;border:2.5px solid #26344f !important;width:100%}
+  .print-sheet .print-table th,.print-sheet .print-table td{border:2px solid #26344f !important;padding:1mm !important}
+  .print-sheet .print-table td.p-cell,.print-sheet .print-table tbody tr td.p-cell.p-past,.print-sheet .print-table tbody tr td.p-cell.p-today-col{background:#fff !important;height:auto !important;box-shadow:none !important}
+  .print-sheet .print-table .p-entry,.print-sheet .p-line{box-sizing:border-box;height:var(--ph);margin:0 0 .5mm !important;display:flex;align-items:center;overflow:hidden;border-radius:1.5mm}
+  .print-sheet .p-line{border:1px dashed #6b7280}
+  .p-poster{font-size:9.5px;font-weight:800;margin-top:1px}
+}
 </style>
 </head>
 <body>
@@ -1235,6 +1246,7 @@ table.schedule tbody td.slot-cell.selected,.hour-row.selected,table.schedule tbo
         return;
       }
       if (data && data.ok && Array.isArray(data.bookings)) {
+        applyPosters(data);
         setBookings(data.bookings);
         if (Array.isArray(data.blocked) && seqAtStart === blockSeq && !blockBusy) setBlockedSlots(data.blocked);
         if (Array.isArray(data.hiddenHours)) setHiddenHours(data.hiddenHours);
@@ -1406,7 +1418,8 @@ table.schedule tbody td.slot-cell.selected,.hour-row.selected,table.schedule tbo
     days.forEach(function (d) {
       var isToday = d.iso === tIso, cls = d.location === 'Cmentarz' ? 'p-loc-cmentarz' : 'p-loc-netto';
       html += '<th class="' + (isToday ? 'p-today' : '') + '"><div class="p-day-name">' + escHtml(d.name) + (isToday ? '<span class="p-today-tag">Dziś</span>' : '') + '</div>' +
-        '<div class="p-day-date">' + escHtml(d.short) + '</div><span class="p-loc ' + cls + '">' + escHtml(d.location) + '</span></th>';
+        '<div class="p-day-date">' + escHtml(d.iso.split('-').reverse().join('.')) + '</div><span class="p-loc ' + cls + '">' + escHtml(d.location) + '</span>' +
+        (posters[d.iso] ? '<div class="p-poster">' + escHtml(posters[d.iso]) + '</div>' : '') + '</th>';
     });
     html += '</tr></thead><tbody>';
     hoursToPrint.forEach(function (h) {
@@ -1419,6 +1432,7 @@ table.schedule tbody td.slot-cell.selected,.hour-row.selected,table.schedule tbo
         else {
           list.forEach(function (b) { html += '<div class="p-entry">' + escHtml(shortName(b.name)) + '</div>'; });
           if (blocked) html += '<div class="p-blocked-txt">Zablokowane</div>';
+          else html += new Array(Math.max(0, MAX_PER_SLOT - list.length) + 1).join('<div class="p-line"></div>');
         }
         html += '</td>';
       });
@@ -1426,6 +1440,7 @@ table.schedule tbody td.slot-cell.selected,.hour-row.selected,table.schedule tbo
     });
     html += '</tbody></table><div class="print-foot"><span>Wygenerowano: ' + escHtml(stamp) + '</span><span>Max ' + MAX_PER_SLOT + ' osoby / godz.</span></div>';
     printSheetEl.innerHTML = html;
+    printSheetEl.style.setProperty('--ph', Math.min(20, (170 / Math.max(1, hoursToPrint.length) - 2.5) / 2) + 'mm');
   }
 
   function roundRectPath(ctx, x, y, w, h, r) {
@@ -1761,6 +1776,28 @@ table.schedule tbody td.slot-cell.selected,.hour-row.selected,table.schedule tbo
     return parts[parts.length - 1] + ' ' + parts[0].charAt(0).toLocaleUpperCase('pl-PL') + '.';
   }
 
+  var posters = {}, posterList = [];
+  function applyPosters(data) {
+    if (data && data.posters) posters = data.posters;
+    if (data && Array.isArray(data.posterList)) posterList = data.posterList;
+  }
+  function posterHtml(iso) {
+    var cur = posters[iso] || '';
+    if (!isAdmin) return cur ? '<div class="poster">' + escHtml(cur) + '</div>' : '';
+    return '<select class="poster-sel" data-date="' + iso + '"><option value="">– plakat –</option>' +
+      posterList.map(function (n) { return '<option value="' + escHtml(n) + '"' + (n === cur ? ' selected' : '') + '>' + escHtml(n) + '</option>'; }).join('') + '</select>';
+  }
+  document.addEventListener('change', async function (ev) {
+    var el = ev.target;
+    if (!el.classList || !el.classList.contains('poster-sel')) return;
+    try {
+      var res = await api({ action: 'setPoster', pin: adminPin, date: el.getAttribute('data-date'), poster: el.value }, 1);
+      if (res && res.ok) { applyPosters(res); setSync('Plakat zapisany', 'ok'); }
+      else setSync('Nie zapisano plakatu', 'err');
+    } catch (e) { setSync('Nie zapisano plakatu', 'err'); }
+    render();
+  });
+
   function renderEntriesHtml(list) {
     return list.map(function (b) {
       return '<div class="entry' + (b.pending ? ' pending' : '') + '"><span>' + escHtml(b.pending ? 'Zapisywanie…' : shortName(b.name)) + '</span>' +
@@ -1775,7 +1812,7 @@ table.schedule tbody td.slot-cell.selected,.hour-row.selected,table.schedule tbo
     days.forEach(function (d) {
       var isToday = d.iso === tIso, cls = d.location === 'Cmentarz' ? 'loc-cmentarz' : 'loc-netto';
       html += '<th class="' + (isToday ? 'today' : (d.iso < tIso ? 'past' : '')) + '"><div class="day-name">' + escHtml(d.name) + (isToday ? '<span class="today-tag">Dziś</span>' : '') + '</div>' +
-        '<div class="day-date">' + escHtml(d.short) + '</div><span class="loc-badge ' + cls + '">' + escHtml(d.location) + '</span></th>';
+        '<div class="day-date">' + escHtml(d.short) + '</div><span class="loc-badge ' + cls + '">' + escHtml(d.location) + '</span>' + posterHtml(d.iso) + '</th>';
     });
     html += '</tr></thead><tbody>';
     visibleHours.forEach(function (h) {
@@ -1813,7 +1850,7 @@ table.schedule tbody td.slot-cell.selected,.hour-row.selected,table.schedule tbo
     days.forEach(function (d, idx) {
       html += '<button class="chip' + (idx === dayIdx ? ' sel' : '') + (d.iso === tIso ? ' today' : '') + '" data-day-idx="' + idx + '">' + escHtml(d.sh) + '<small>' + escHtml(d.short) + '</small></button>';
     });
-    html += '</div><div class="day-title"><strong>' + escHtml(active.name + ', ' + active.short) + '</strong><span class="loc-badge ' + (active.location === 'Cmentarz' ? 'loc-cmentarz' : 'loc-netto') + '">' + escHtml(active.location) + '</span></div>';
+    html += '</div><div class="day-title"><strong>' + escHtml(active.name + ', ' + active.short) + '</strong><span class="loc-badge ' + (active.location === 'Cmentarz' ? 'loc-cmentarz' : 'loc-netto') + '">' + escHtml(active.location) + '</span>' + posterHtml(active.iso) + '</div>';
     visibleHours.forEach(function (h) {
       var list = getSlotBookings(active.iso, h), blocked = isSlotBlocked(active.iso, h), past = isPastSlot(active.iso, h), full = list.length >= MAX_PER_SLOT;
       var k = slotKey(active.iso, h), isMulti = !!selectedMap[k], isActive = selectedSlot && selectedSlot.iso === active.iso && selectedSlot.hour === h;
@@ -2140,6 +2177,7 @@ table.schedule tbody td.slot-cell.selected,.hour-row.selected,table.schedule tbo
       var res = await api({ action: 'verifyPin', pin: pin }, 1);
       if (res && res.ok) {
         isAdmin = true; adminPin = pin; $('pinInput').value = '';
+        applyPosters(res);
         if (Array.isArray(res.bookings)) setBookings(res.bookings);
         if (Array.isArray(res.allowed)) applyAllowedList(res.allowed, true);
         openAdmin(); render();
