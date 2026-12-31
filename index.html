@@ -655,6 +655,22 @@ table.schedule tbody td.slot-cell.selected,.hour-row.selected,table.schedule tbo
   #adminPanel .modal-actions{flex-direction:column;gap:8px}
   .input-row .clear-sel-btn,.input-row .block-toggle-btn{flex:1 1 30%;white-space:normal;min-height:42px;font-size:13px;padding:0 8px}
 }
+/* glamour: tylko dni i godziny */
+@media screen{
+html body table.schedule thead th{background:linear-gradient(160deg,#4a2f55 0%,#2a1f3d 55%,#1b1730 100%) !important;color:#fbeee6 !important;border:1px solid #d9b6a8 !important;border-bottom:3px solid #d9a5a0 !important;border-radius:14px 14px 10px 10px;box-shadow:inset 0 1px 0 rgba(255,255,255,.28),0 5px 12px rgba(42,31,61,.28) !important;font-family:Georgia,"Times New Roman",serif;letter-spacing:.4px}
+html body table.schedule thead th strong,html body table.schedule thead th div:not(.poster){color:#fbeee6 !important}
+html body table.schedule tbody td.time-col,html body .hour-row .hr-time{background:linear-gradient(160deg,#4a2f55 0%,#2a1f3d 55%,#1b1730 100%) !important;color:#fbeee6 !important;font-family:Georgia,"Times New Roman",serif;letter-spacing:1px;border:1px solid #d9b6a8 !important}
+html body .day-title{background:linear-gradient(160deg,#4a2f55 0%,#2a1f3d 55%,#1b1730 100%);color:#fbeee6;border:1px solid #d9b6a8;border-radius:14px;padding:8px 12px;font-family:Georgia,"Times New Roman",serif}
+html body .day-title strong{color:#fbeee6 !important}
+html body [data-day-idx]{font-family:Georgia,"Times New Roman",serif;border:1px solid #d9b6a8 !important}
+}
+@media print{
+  html body .print-sheet .print-table th{background:linear-gradient(160deg,#4a2f55 0%,#2a1f3d 55%,#1b1730 100%) !important;color:#fbeee6 !important;border:1.5px solid #d9b6a8 !important;border-bottom:3px solid #d9a5a0 !important;font-family:Georgia,"Times New Roman",serif}
+  html body .print-sheet .print-table th div:not(.p-poster){color:#fbeee6 !important}
+  html body .print-sheet .print-table th .p-poster{background:#fff;color:#2a1f3d !important;border-radius:2mm;padding:0 1mm}
+  html body .print-sheet .print-table tbody tr td:not(.p-cell){background:linear-gradient(160deg,#4a2f55 0%,#2a1f3d 55%,#1b1730 100%) !important;color:#fbeee6 !important;font-family:Georgia,"Times New Roman",serif;border:1.5px solid #d9b6a8 !important}
+  html body .print-sheet .print-banner{background:linear-gradient(160deg,#4a2f55 0%,#2a1f3d 55%,#1b1730 100%) !important;color:#fbeee6 !important;font-family:Georgia,"Times New Roman",serif}
+}
 </style>
 </head>
 <body>
@@ -755,7 +771,7 @@ table.schedule tbody td.slot-cell.selected,.hour-row.selected,table.schedule tbo
     </div>
     <div class="modal-actions" style="margin-top:4px;">
       <button class="btn-sec" id="testCheerBtn">🎉 Test cieszynki</button>
-      <span style="font-size:12px;color:var(--muted);align-self:center">Wersja 01.01-D</span>
+      <span style="font-size:12px;color:var(--muted);align-self:center">Wersja 01.01-E</span>
       <button class="btn-pri" id="closeGuideBtn">Rozumiem</button>
     </div>
   </div>
