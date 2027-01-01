@@ -792,7 +792,7 @@ html body .mobile-days .chip.today.sel small{color:#fff !important}
     </div>
     <div class="modal-actions" style="margin-top:4px;">
       <button class="btn-sec" id="testCheerBtn">🎉 Test cieszynki</button>
-      <span style="font-size:12px;color:var(--muted);align-self:center">Wersja 01.01-K</span>
+      <span style="font-size:12px;color:var(--muted);align-self:center">Wersja 01.01-L</span>
       <button class="btn-pri" id="closeGuideBtn">Rozumiem</button>
     </div>
   </div>
@@ -1767,7 +1767,12 @@ html body .mobile-days .chip.today.sel small{color:#fff !important}
         box(x + 10, top, colW - 20, 7, 3, '#0f6b70');
         text(d.name, cx, top + 27, 21, '#12363a');
         text(d.iso.split('-').reverse().join('.'), cx, top + 51, 16, '#12363a', 600);
-        text(d.location.toUpperCase(), cx, top + 76, 17, d.location === 'Cmentarz' ? '#1c3f6e' : '#7a4f0c', 900);
+        // otoczka lokalizacji jak na wydruku z komputera
+        var cm = d.location === 'Cmentarz', loc = d.location.toUpperCase();
+        ctx.font = '900 16px ' + FONT;
+        var lw = ctx.measureText(loc).width + 30;
+        box(cx - lw / 2, top + 63, lw, 27, 13, cm ? '#d8e8fc' : '#fbf0d9', cm ? '#8eb4e3' : '#e2c285');
+        text(loc, cx, top + 77, 16, cm ? '#1c3f6e' : '#7a4f0c', 900);
         if (posters[d.iso]) poster(posters[d.iso], cx, top + 92, colW - 16, thH - 96);
       });
 
