@@ -688,6 +688,7 @@ html body .mobile-days .chip.today small{color:#6b2408 !important}
 html body .mobile-days .chip.today.sel{background:#c9532a !important;color:#fff !important;border-color:#8f3516 !important}
 html body .mobile-days .chip.today.sel small{color:#fff !important}
 }
+.sync-badge{flex-shrink:0;white-space:nowrap}
 </style>
 </head>
 <body>
@@ -771,6 +772,8 @@ html body .mobile-days .chip.today.sel small{color:#fff !important}
       <h3>3. Wpisz się i potwierdź</h3>
       <div class="g-row"><span class="g-input">Jan Kowalski</span><span class="g-btn">Rezerwuję</span></div>
       <p>Na dole wpisz imię i nazwisko (kolejność dowolna) i naciśnij <b>Rezerwuję</b>. Po chwili pojawi się „Rezerwacja potwierdzona!” – dopiero wtedy termin jest zapisany. W grafiku pojawisz się jako <b>Jan K.</b></p>
+      <h3>Status połączenia (na dole)</h3>
+      <p>🟢 <b>Połączono</b> – grafik jest aktualny.<br>🟡 <b>Łączę / Ponawiam / Ładowanie</b> – poczekaj chwilę.<br>🔴 <b>Brak połączenia / Brak internetu</b> – sprawdź sieć. Po jej powrocie aplikacja połączy się sama.</p>
       <h3>Nie można się wpisać</h3>
       <div class="g-row"><div class="g-tile g-off">✖ Minęło</div><div class="g-tile g-off">🔒 Zablokowane</div></div>
       <div class="g-warn"><b>Pomylony termin?</b> Nie usuniesz wpisu samodzielnie. Skontaktuj się z administratorem.</div>
@@ -789,7 +792,7 @@ html body .mobile-days .chip.today.sel small{color:#fff !important}
     </div>
     <div class="modal-actions" style="margin-top:4px;">
       <button class="btn-sec" id="testCheerBtn">🎉 Test cieszynki</button>
-      <span style="font-size:12px;color:var(--muted);align-self:center">Wersja 01.01-J</span>
+      <span style="font-size:12px;color:var(--muted);align-self:center">Wersja 01.01-K</span>
       <button class="btn-pri" id="closeGuideBtn">Rozumiem</button>
     </div>
   </div>
@@ -1334,7 +1337,7 @@ html body .mobile-days .chip.today.sel small{color:#fff !important}
           redirect: 'follow',
           headers: { 'Content-Type': 'text/plain;charset=utf-8' },
           body: JSON.stringify(Object.assign({}, payload, accessKey ? { key: accessKey } : {}))
-        }, 10000);
+        }, 25000);
         return await parseJsonResponse(res);
       } catch (e) {
         lastErr = e;
@@ -1394,6 +1397,20 @@ html body .mobile-days .chip.today.sel small{color:#fff !important}
     } finally { flushingQueue = false; }
   }
 
+  var syncFails = 0;
+  // jedna nieudana synchronizacja to jeszcze nie brak połączenia
+  function syncFailed(text) {
+    syncFails++;
+    if (syncFails < 2) { setSync('Ponawiam…', 'err'); setTimeout(function () { syncFromSheets(true); }, 3000); }
+    else setSync(text, 'off');
+  }
+  window.addEventListener('offline', function () { setSync('Brak internetu', 'off'); });
+  window.addEventListener('online', function () {
+    setSync('Łączę…', 'err');
+    if (retryQueue.length) flushRetryQueue();
+    syncFromSheets(false);
+  });
+
   async function syncFromSheets(silent) {
     if (!sheetsUrl) { setSync('Tryb lokalny', 'off'); return; }
     if (syncing) return;
@@ -1409,8 +1426,15 @@ html body .mobile-days .chip.today.sel small{color:#fff !important}
         data = await api({ action: 'adminState', pin: adminPin }, 1);
         if (data && data.error === 'unauthorized') { isAdmin = false; adminPin = ''; }
       } else {
-        var res = await fetchWithTimeout(buildGetUrl(true), { method: 'GET', cache: 'no-store' }, 8000);
-        data = await parseJsonResponse(res);
+        // Apps Script bywa wolny: do 3 prób, po 20 s każda
+        for (var tryNo = 0; tryNo < 3; tryNo++) {
+          try {
+            var res = await fetchWithTimeout(buildGetUrl(true), { method: 'GET', cache: 'no-store' }, 20000);
+            data = await parseJsonResponse(res);
+            if (data && (data.ok || data.error === 'unauthorized_key' || data.error === 'server_not_configured')) break;
+          } catch (err) { if (tryNo === 2) throw err; }
+          if (tryNo < 2) await sleep(1000 * (tryNo + 1));
+        }
       }
       if (myGen !== syncGen) return;
       if (data && data.error === 'unauthorized_key') {
@@ -1420,6 +1444,7 @@ html body .mobile-days .chip.today.sel small{color:#fff !important}
         return;
       }
       if (data && data.ok && Array.isArray(data.bookings)) {
+        syncFails = 0;
         applyPosters(data);
         setBookings(data.bookings);
         if (Array.isArray(data.blocked) && seqAtStart === blockSeq && !blockBusy) setBlockedSlots(data.blocked);
@@ -1437,9 +1462,9 @@ html body .mobile-days .chip.today.sel small{color:#fff !important}
         setSync(retryQueue.length ? 'Oczekuje (' + retryQueue.length + ')' : 'Połączono', retryQueue.length ? 'err' : 'ok');
         if (!isAdmin && !data.version) setSync('Stary kod w Apps Script!', 'err');
         if (retryQueue.length) flushRetryQueue();
-      } else { setSync('Błąd arkusza', 'err'); }
+      } else { syncFailed('Błąd arkusza'); }
     } catch (e) {
-      setSync(retryQueue.length ? 'Kolejka (' + retryQueue.length + ')' : 'Brak połączenia', 'off');
+      syncFailed(retryQueue.length ? 'Kolejka (' + retryQueue.length + ')' : 'Brak połączenia');
     } finally { syncing = false; }
   }
 
